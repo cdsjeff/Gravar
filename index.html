@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 
 <!--
-Gravar v0.6.233 — Refined Default Code Definitions
+Gravar v0.6.235 — Unified Duration Control
 Single-file web app with modular internal architecture.
 
 Current release highlights:
+- Dur refreshes all line durations and, with contiguous selected transcript rows, inserts pause-duration rows as a single undoable operation. The separate LineDur button is removed.
+- Merge recalculates the resulting line duration from the merged Start and End, including intervening gaps. Missing, invalid or reversed boundaries leave Duration blank.
 - Refined default coding definitions: NavB replaces nav in the built-in palette; mTraM has no definition text; AI, preYel, abdn and embodied definitions clarified. IDs and saved project annotations are unchanged.
 - Built-in Code definitions appear in Option/Alt-hover tips, can be edited, and persist in Project and shared Code JSON.
 - Shared Group palette JSON import/export alongside Codes and Symbols; assigned Group IDs and missing used definitions are preserved.
@@ -92,7 +94,7 @@ Architecture note for v0.6.226:
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Gravar — Version 0.6.233 Standalone Web</title>
+<title>Gravar — Version 0.6.235 Standalone Web</title>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <style>
 :root{
@@ -174,7 +176,7 @@ input[type=file]{display:none}
 .grid10{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
 .grid1{display:grid;grid-template-columns:1fr;gap:3px}
 @media(max-width:1500px){.main{grid-template-columns:330px minmax(0,1fr) 310px}.right{min-width:0}.video-panel{min-width:0}}
-.actiongrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.actiongrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .video-box{background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;width:100%;max-width:100%;color:#94a3b8;position:relative;contain:layout paint;clip-path:inset(0 round 12px)}
 .video-box.main-video-faded video{display:none!important;opacity:0!important}
 .video-box.main-video-faded::after{content:"Videos shown in pop-out";position:absolute;inset:0;background:#000;color:#64748b;display:flex;align-items:center;justify-content:center;font-size:15px;z-index:3;pointer-events:none}
@@ -3271,7 +3273,7 @@ input[type=reset],
 <button class="soft format-color-swatch" id="fmtBlack" title="Color selected Speaker/Transcript text black">Black</button>
 <button class="soft format-btn" id="fmtClear" title="Clear formatting from selected Speaker/Transcript text">Clear</button>
 </div><div class="transcript-fields-row transcript-font-targets" title="Set the transcript text font size."><label class="transcript-font-radio" title="Set transcript font to approximately 11.25 pt"><input checked="" id="transcriptFont11" name="transcriptFontSize" type="radio" value="15"/> 11</label><label class="transcript-font-radio" title="Set transcript font to 12 pt"><input id="transcriptFont12" name="transcriptFontSize" type="radio" value="16"/> 12</label><label class="transcript-font-radio" title="Set transcript font to 14 pt"><input id="transcriptFont14" name="transcriptFontSize" type="radio" value="18.667"/> 14</label></div><div class="transcript-stripe-options" title="Show or hide transcript/timing row bands, field borders, and field underlines in both the main transcript display and transcript pop-out."><label><input checked="" id="showTranscriptStripes" type="checkbox"/> Bands</label><label><input checked="" id="showTimeStripes" type="checkbox"/> Border</label><label><input checked="" id="showTranscriptUnderline" type="checkbox"/> Underline</label></div><div class="transcript-field-visibility-options" title="Show or hide timing fields in both the main transcript display and the transcript pop-out. The transcript column shifts left to sit next to the remaining visible fields."><label><input checked="" id="showStartField" type="checkbox"/> Start</label><label><input checked="" id="showEndField" type="checkbox"/> Stop</label><label><input checked="" id="showDurationField" type="checkbox"/> Dur</label><label><input checked="" id="showWordCountField" type="checkbox"/> Words</label><label><input checked="" id="showUtteranceCountField" type="checkbox"/> Utts</label><label><input checked="" id="showSpeakerField" type="checkbox"/> Speaker</label></div></div><div class="transcript-submenu-panel" data-transcript-panel="popout"><div class="controls-section-title"><span>Transcript pop-out</span></div><div class="controls-subgrid transcript-popout-controls"><button class="soft" id="popTranscript" title="Transcript pop-out: open editable synced transcript window with timing, speaker styling, code markers, group hairlines, row reordering, and shortcuts">Text Pop</button><button class="soft" id="bringTextFront" title="Bring transcript pop-out to front">Front</button><button class="soft" id="closeTextPop" title="Close transcript pop-out">Close</button></div><div class="transcript-popout-scale-row" title="Adjust only the transcript pop-out display scale. This does not change the main transcript font size."><span>Scale</span><button class="soft" id="popoutTextScaleDown" title="Make transcript pop-out text smaller">Text −</button><button class="soft scale-readout" id="popoutTextScaleReset" title="Reset transcript pop-out scale to 100%">100%</button><button class="soft" id="popoutTextScaleUp" title="Make transcript pop-out text larger">Text +</button></div><label class="main-transcript-hide-option hidden" id="hideMainTranscriptOption" title="Available only while the transcript pop-out is open. Hide the complete main transcript workspace, including timing/start-stop fields, because those fields remain available in the pop-out."><input id="hideMainTranscriptWhenPopout" type="checkbox"/> Hide main transcript</label></div><div class="transcript-submenu-panel" data-transcript-panel="find"><div class="controls-section-title"><span>Find &amp; Replace</span></div><div class="transcript-find-replace" title="Find and replace literal text in either the Speaker column or Transcript column."><div class="transcript-find-targets"><label><input id="findTargetSpeaker" name="findReplaceTarget" type="radio" value="speaker"/> Speaker</label><label><input checked="" id="findTargetTranscript" name="findReplaceTarget" type="radio" value="transcript"/> Transcript</label></div><div class="transcript-find-inputs"><input id="findText" placeholder="Find text" title="Literal text to find in the selected column" type="text"/><input id="replaceText" placeholder="Replace with" title="Replacement text for the selected column" type="text"/></div><div class="transcript-find-buttons"><button class="soft" id="findNextText" title="Find the next matching row in the selected column">Find</button><button class="soft" id="replaceOneText" title="Replace the next/current match in the selected column">Replace</button><button class="soft" id="replaceAllText" title="Replace all matches in the selected column. This can be undone with Command/Ctrl-Z.">Replace all</button><label class="transcript-sort-toggle" title="Keep transcript and Comment rows sorted by Start time after insertions and committed edits. Parent/child tiers stay together; equal times retain their order; blank or invalid Start times go last. Uncheck to allow manual ordering."><input type="checkbox" id="sortStartRows">sort-Start</label><label class="transcript-sort-toggle child-sort-toggle" title="When sort-Start is on, also sort child tiers by their own Start within each parent block. Leave unchecked to retain the existing sibling order. Parent tiers remain first; timing is not changed."><input type="checkbox" id="sortChildTiersRows">Sort child tiers within parent</label></div></div></div></div></div><div class="format-pane hidden" id="caPane"><div class="left-pane-title"><span class="left-pane-title-text">CA</span><button class="pane-help-btn" data-pane-help="ca" title="CA pane help">?</button></div><div class="controls-section-title"><span>Parent / child tiers</span></div><div class="ca-child-options" title="Child tiers: italicized Speaker rows and double-parentheses rows can become child tiers linked to the just-prior parent tier. Parent tier timecodes are copied to child tiers only when Force PT timecodes is checked."><label title="When on, italicized Speaker rows and transcript rows beginning with double parentheses can become child tiers under the just-prior parent tier."><input id="childSpeakerMode" type="checkbox"/> Child tiers</label><label title="When checked, copy and enforce parent-tier Start/Stop/Dur values on all child tiers under that parent tier, including double-parentheses child tiers. When unchecked, child tiers keep their own timecodes."><input id="forceParentTimecodes" type="checkbox"/> Force PT timecodes</label><label title="Remove numeric line numbers from child tiers. Parent tier numbering remains visible."><input id="removeChildTierNumbers" type="checkbox"/> Remove CT #</label><label title="Show lowercase ascending child-tier letters under each parent tier: a, b, c."><input id="addChildTierAbc" type="checkbox"/> add CT abc</label></div><div class="controls-section-title"><span>Transcript style</span></div><div class="format-grid ca-format-grid" title="Format selected text in the active Speaker or Transcript field"><button class="soft format-btn" id="caFmtBold" title="Bold selected Speaker/Transcript text"><b>B</b></button><button class="soft format-btn" id="caFmtItalic" title="Italicize selected Speaker/Transcript text"><i>I</i></button><button class="soft format-color-swatch" id="caFmtRed" title="Color selected Speaker/Transcript text red">Red</button><button class="soft format-color-swatch" id="caFmtBlue" title="Color selected Speaker/Transcript text blue">Blue</button><button class="soft format-color-swatch" id="caFmtGreen" title="Color selected Speaker/Transcript text green">Green</button><button class="soft format-color-swatch" id="caFmtGrey" title="Color selected Speaker/Transcript text medium grey">Grey</button><button class="soft format-color-swatch" id="caFmtBlack" title="Color selected Speaker/Transcript text black">Black</button><button class="soft format-btn" id="caFmtClear" title="Clear formatting from selected Speaker/Transcript text">Clear</button></div></div><div class="format-pane hidden cmt-pane" id="cmtPane"><div class="left-pane-title"><span class="left-pane-title-text">Comments</span><button class="pane-help-btn" data-pane-help="cmt" title="Comment pane help">?</button></div><div aria-hidden="true" class="cmt-pane-body"></div><div class="cmt-pane-bottom"><div class="controls-section-title"><span>Comment controls</span></div><div class="commentrow-controls">
-<button class="soft" id="addCommentRow" title="Insert a light-red Comment row below the selection. Start copies the preceding row End; if End is blank, Start is blank. The working transcript position is retained; when sort-Start is checked the comment moves to its chronological location. Shortcut: Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac). Comment rows are excluded from Follow, Dur, LineDur, and line numbering.">Add comment</button>
+<button class="soft" id="addCommentRow" title="Insert a light-red Comment row below the selection. Start copies the preceding row End; if End is blank, Start is blank. The working transcript position is retained; when sort-Start is checked the comment moves to its chronological location. Shortcut: Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac). Comment rows are excluded from Follow, Dur, and line numbering.">Add comment</button>
 <button class="soft" id="toggleCommentRows" title="Hide/show Comment rows without deleting their Line Notes.">Hide</button>
 <button class="soft" id="generateCommentRows1" title="Generate Comment rows at 1-minute intervals.">Every 1m</button>
 <button class="soft" id="generateCommentRows5" title="Generate Comment rows at 5-minute intervals.">Every 5m</button>
@@ -3281,7 +3283,7 @@ input[type=reset],
 <div class="info-popup-body">
 <div class="left-pane-title"><span class="left-pane-title-text">About</span><button class="pane-help-btn" data-pane-help="about" title="About pane help">?</button></div>
 <p><strong>Gravar</strong> is a browser-based video transcription workspace for detailed interaction analysis. It is designed for timed transcript construction while viewing video, inspecting the audio waveform, and recording line-level talk/action notes.</p>
-<p id="aboutCurrentVersion"><strong>Current version:</strong> Gravar 0.6.233 — Standalone Web. Refined default Code definitions (including NavB) are available via Option/Alt-hover and editable in Code edit mode; saved in Project and shared Code JSON. Files → Project → Codes, Symbols &amp; Groups imports and exports reusable Group definitions and styles without transferring transcript assignments. Group edit mode supports drag reordering of individual groups and whole sections. Group color dropdown displays colored circle choices matching Code. Group palette supports inherited color and line style and left-aligned collapsible section headers. Built-in DEAN Code and Symbols palettes have been updated from the supplied sets; existing saved palettes are retained. Symbol and Group panes now offer view-only transcript filtering, with Any/All and ±1 context; only one palette filter is active at a time. Sort child tiers optionally orders siblings by Start while keeping each parent block together. Code and Symbols section headings start collapsed on a fresh launch, are left-aligned, and click to collapse or expand in normal mode; edit mode reveals all items. Loaded projects and reusable palettes retain saved rollup states. Project-aware Load, Import and Save dialogs share the Project home location. Command-Option-C on macOS (Ctrl-Alt-C on non-Mac systems) creates a Comment row. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) now invokes the same Project Save workflow as Files → Project → Save, including the existing Project-folder verification behavior. The shortcut is documented in Save web tips and Help. This release defaults to project-aware file selection, retains optional Basic picker recovery, bounds read-only recovery, and preserves coordinated file operations, verified folder identity, and Files → Diag recovery controls.</p>
+<p id="aboutCurrentVersion"><strong>Current version:</strong> Gravar 0.6.235 — Standalone Web. Dur refreshes all line durations and inserts pause rows for contiguous multi-line selections in one undoable action. Merge recalculates Line Duration from the merged Start and End, including intervening pauses; missing, invalid or reversed boundaries leave Duration blank. Refined default Code definitions (including NavB) are available via Option/Alt-hover and editable in Code edit mode; saved in Project and shared Code JSON. Files → Project → Codes, Symbols &amp; Groups imports and exports reusable Group definitions and styles without transferring transcript assignments. Group edit mode supports drag reordering of individual groups and whole sections. Group color dropdown displays colored circle choices matching Code. Group palette supports inherited color and line style and left-aligned collapsible section headers. Built-in DEAN Code and Symbols palettes have been updated from the supplied sets; existing saved palettes are retained. Symbol and Group panes now offer view-only transcript filtering, with Any/All and ±1 context; only one palette filter is active at a time. Sort child tiers optionally orders siblings by Start while keeping each parent block together. Code and Symbols section headings start collapsed on a fresh launch, are left-aligned, and click to collapse or expand in normal mode; edit mode reveals all items. Loaded projects and reusable palettes retain saved rollup states. Project-aware Load, Import and Save dialogs share the Project home location. Command-Option-C on macOS (Ctrl-Alt-C on non-Mac systems) creates a Comment row. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) now invokes the same Project Save workflow as Files → Project → Save, including the existing Project-folder verification behavior. The shortcut is documented in Save web tips and Help. This release defaults to project-aware file selection, retains optional Basic picker recovery, bounds read-only recovery, and preserves coordinated file operations, verified folder identity, and Files → Diag recovery controls.</p>
 <p>The app runs locally in the browser as a single HTML file. Project data is saved separately as JSON, with optional TSV/CSV export for use in spreadsheets or other analysis tools.</p>
 <p>Major functions include video loading, waveform navigation, transcript rows with Start/End/Speaker fields, editable transcript pop-out, video pop-out, transcript pop-out, symbol insertion, autosave, TSV/CSV/RTF export, and diagnostics.</p>
 <h3>License</h3>
@@ -3301,7 +3303,7 @@ input[type=reset],
 <button class="soft" id="downloadFormattedHelp" title="Download the updated Help/User Manual as a formatted, scrollable HTML file that documents current Gravar features and can be printed or saved as PDF.">Download User Manual</button>
 </div>
 <h3>Gravar help guide and user manual</h3>
-<p id="helpCurrentVersion"><strong>Current version:</strong> Gravar 0.6.233 — Standalone Web.</p>
+<p id="helpCurrentVersion"><strong>Current version:</strong> Gravar 0.6.235 — Standalone Web.</p>
 <p><strong>Gravar</strong> is a browser-based workspace for detailed video/audio transcription and interaction analysis. It combines synchronized media playback, transcript timing, waveform inspection, transcript-linked coding, comments, group/span indicators, pop-out displays, project saving, and structured exports in a single local HTML application.</p>
 <h3>Basic workflow</h3>
 <ol>
@@ -3367,7 +3369,7 @@ input[type=reset],
 <ul>
 <li><strong>Start / End:</strong> Command/Ctrl-[ sets Start; Command/Ctrl-] sets End. Command/Ctrl-click a Start or End field seeks to that time; Command/Ctrl-Option/Alt-click inserts current media time.</li>
 <li><strong>line↓ / line↑ / Delete:</strong> Command/Ctrl-Return adds a row below; Command/Ctrl-Shift-Return adds a row above. Command/Ctrl-Delete or Command/Ctrl-Backspace deletes the active row; if multiple rows are Shift-selected, the entire selected range is deleted as one Undoable operation. The same commands work in the transcript pop-out.</li>
-<li><strong>Merge:</strong> merges selected contiguous rows. Line Notes and Code values from the merged transcript rows are preserved on the merged row. If multiple Line Notes are present, they are separated by a new line, <code>-----</code>, and another new line. Comment rows and child metadata are handled separately from ordinary transcript row text.</li>
+<li><strong>Merge:</strong> merges selected contiguous rows and automatically recalculates Line Duration as the merged End minus Start, including intervening pauses. If either boundary is missing, invalid or reversed, Duration is blank. Line Notes and Code values from the merged transcript rows are preserved on the merged row. If multiple Line Notes are present, they are separated by a new line, <code>-----</code>, and another new line. Comment rows and child metadata are handled separately from ordinary transcript row text.</li>
 <li><strong>Drag reorder:</strong> drag the line-number cell up or down to reposition a row. All row data moves with it and line numbers renumber automatically.</li>
 <li><strong>sort-Start:</strong> in Transcript → Find &amp; Replace, check to continuously sort transcript and Comment rows by Start after insertions and committed timing edits. Parent/child blocks stay together; equal Start times keep their order, blank or invalid Start times go last. Uncheck for manual drag ordering. The setting is saved with the project and synchronized with the transcript pop-out. <strong>Sort child tiers within parent:</strong> check to also sort sibling child tiers by Start, keeping the parent first. Unchecked (default) retains their existing order; unchecking does not undo an earlier sort. This option is active only when sort-Start is checked and is saved with the project.</li>
 <li><strong>Speaker field:</strong> right-justified with 10 px right padding. Speaker italic/color styling is inherited visually by the associated transcript line.</li>
@@ -3427,7 +3429,7 @@ input[type=reset],
 <tr><td>Transcript row</td><td>Option-Return (Mac)</td><td>Split the transcript text at the cursor into a new adjacent row below; the new row has blank timing fields.</td></tr><tr><td>Transcript row</td><td>Command/Ctrl-Return</td><td>Add a row below.</td></tr>
 <tr><td>Transcript row</td><td>Command/Ctrl-Shift-Return</td><td>Add a row above.</td></tr>
 <tr><td>Transcript row</td><td>Command/Ctrl-Delete or Command/Ctrl-Backspace</td><td>Delete the active/focused row.</td></tr>
-<tr><td>Transcript row</td><td>Command/Ctrl-M</td><td>Merge selected contiguous rows.</td></tr>
+<tr><td>Transcript row</td><td>Command/Ctrl-M</td><td>Merge selected contiguous rows and recompute duration.</td></tr>
 <tr><td>Speaker field</td><td>Command/Ctrl-click</td><td>Open Speaker color menu.</td></tr>
 <tr><td>Speaker field</td><td>Command/Ctrl-I</td><td>Toggle italic in the transcript pop-out Speaker field.</td></tr>
 <tr><td>Playback</td><td>Shift-Space</td><td>Play/pause without typing a space into a transcript field.</td></tr>
@@ -3466,7 +3468,7 @@ input[type=reset],
 <li><strong>Set times:</strong> <code>Command/Ctrl + [</code> sets Start; <code>Command/Ctrl + ]</code> sets End.</li>
 <li><strong>Start/End fields:</strong> <code>Command/Ctrl-click</code> seeks; <code>Command-Option/Ctrl-Alt-click</code> inserts current time.</li>
 <li><strong>Transcript field:</strong> <code>Command/Ctrl-click</code> plays the row or selected row range once; <code>Command-Option/Ctrl-Alt-click</code> repeats the row or selected row range until <code>Escape</code> or <code>Shift-Space</code>.</li>
-<li><strong>Selection/editing:</strong> Shift-click selects a range; <code>Command/Ctrl + M</code> merges selected rows; symbol clicks insert at the active cursor when symbol edit mode is off.</li>
+<li><strong>Selection/editing:</strong> Shift-click selects a range; <code>Command/Ctrl + M</code> merges selected rows and recomputes duration; symbol clicks insert at the active cursor when symbol edit mode is off.</li>
 </ul></section>
 <section class="shortcut-location-section"><h3>Video screen and waveform</h3><ul>
 <li><strong>Waveform:</strong> click to seek; plain drag scrubs, shows the selected duration, and copies duration on release; <code>Command/Ctrl-drag</code> scrubs and creates a transcript row from the dragged Start/End interval.</li>
@@ -3489,15 +3491,14 @@ input[type=reset],
 <button class="pane-help-btn" data-pane-help="workspace" title="Persistent workspace controls help">?</button>
 </div>
 <div class="grid4 actiongrid">
-<button class="soft" id="insertDurations" title="Dur: create pause-duration rows between selected contiguous rows">Dur</button>
-<button class="soft" id="computeLineDurations" title="LineDur: compute each row duration from End minus Start">LineDur</button>
+<button class="soft" id="insertDurations" title="Dur: refresh all line durations (End minus Start); also insert pause rows between selected contiguous transcript lines">Dur</button>
 <button class="soft" id="followLineToggle" title="Highlight the transcript row at the current video time">Follow</button>
 <button class="soft" id="deleteActiveLine" title="Delete the active transcript row, or delete the full Shift-selected row range: Command/Ctrl-Delete or Command/Ctrl-Backspace">Delete</button>
 </div>
 <div class="grid5 midrow-controls">
 <button class="soft" id="addBelow" title="Insert transcript row below: Command/Ctrl-Return when the cursor is in a transcript row">line↓</button>
 <button class="soft" id="addAbove" title="Insert transcript row above: Command/Ctrl-Shift-Return when the cursor is in a transcript row">line↑</button>
-<button class="soft" id="merge" title="Merge selected contiguous rows: Command-M / Ctrl-M">Merge</button>
+<button class="soft" id="merge" title="Merge selected contiguous rows and recompute duration from merged Start and End: Command-M / Ctrl-M">Merge</button>
 <button id="startBtn" title="Set Start time: Command-[ / Ctrl-[ from anywhere in the focused transcript line">[</button>
 <button id="endBtn" title="Set End time: Command-] / Ctrl-] from anywhere in the focused transcript line">]</button>
 </div>
@@ -3899,9 +3900,9 @@ input[type=reset],
 ========================= */
 const XBuild = Object.freeze({
   appName: 'Gravar',
-  version: '0.6.233',
+  version: '0.6.235',
   label: 'Standalone Web',
-  description: 'Shared Group palettes: import/export definitions, IDs, colors, line styles, section order and rollups; retain existing assigned groups absent from the imported set. Group palette reordering: drag individual groups or entire sections in edit mode; reorder persists in projects. Group color dropdown repair: matches Code color-circle glyphs instead of relying on native option text coloring. Group line styles and section rollups: edit Group or section color and solid/dashed/dotted/double line style; existing assignments update in both transcript windows. Group headings click to collapse or expand; edit mode reveals all, and projects retain rollup states. Updated DEAN default Code and Symbols palettes; all sections start collapsed and existing saved palettes are retained. Symbol and Group transcript filters: literal symbol text or assigned Group IDs, Any/All and adjacent parent-tier context, one active palette at a time, synchronized with the transcript pop-out. Code and Symbols sections start collapsed on a fresh launch; saved rollup states are honored when loading projects or shared palettes.  Symbol Section Rollups: click a section heading to show or hide its symbols; edit mode reveals all symbols. Project and reusable Symbol sets preserve collapsed state. Symbol Header Alignment: left-aligned Symbols section headings in normal and edit modes. Child Tier Sorting and Code Header Alignment: optional sibling Start sorting within parent blocks (off by default); left-aligned Code section headers. Automatic Start Sorting and Comment Scroll: optional project-level sort-Start enforcement keeps parent/child blocks together, preserves equal-time order, and sorts blank/invalid starts last. Comment insertion preserves the working viewport. Comment Start Time: manual Add comment copies the preceding row End into Start; missing End leaves Start blank. Video Loading Indicator: independent V1/V2 opening, buffering, ready and error status; percentage is buffered timeline coverage, not cloud download bytes. Comment Row Shortcut: Command-Option-C / Ctrl-Alt-C invokes Add comment in the main workspace and both pop-outs. Project Home Navigation Recovery: project-aware Load and imports share the Save picker ID and explicit Project home anchor by default. Basic file selection remains a recovery option. Allows basic file selection during background autosaves and explains blocked clicks. Bounds read-only recovery operations and prevents automatic project Load from running folder maintenance. File Management Stability: serializes project operations, verifies remembered folder identity, coordinates native pickers, prevents autosave folder writes during another project operation, and adds a diagnostic report, fresh-picker retry and explicit recovery JSON download. Shift-Command-S / Shift-Ctrl-S remains Project Save.',
+  description: 'Unified Duration Control: Dur refreshes all line durations and optionally inserts pause rows between contiguous selected lines in one undoable action. Merge Duration Repair: Merge recomputes Line Duration from the merged End minus Start, including intervening pauses; missing, invalid or reversed bounds leave Duration blank. Shared Group palettes: import/export definitions, IDs, colors, line styles, section order and rollups; retain existing assigned groups absent from the imported set. Group palette reordering: drag individual groups or entire sections in edit mode; reorder persists in projects. Group color dropdown repair: matches Code color-circle glyphs instead of relying on native option text coloring. Group line styles and section rollups: edit Group or section color and solid/dashed/dotted/double line style; existing assignments update in both transcript windows. Group headings click to collapse or expand; edit mode reveals all, and projects retain rollup states. Updated DEAN default Code and Symbols palettes; all sections start collapsed and existing saved palettes are retained. Symbol and Group transcript filters: literal symbol text or assigned Group IDs, Any/All and adjacent parent-tier context, one active palette at a time, synchronized with the transcript pop-out. Code and Symbols sections start collapsed on a fresh launch; saved rollup states are honored when loading projects or shared palettes.  Symbol Section Rollups: click a section heading to show or hide its symbols; edit mode reveals all symbols. Project and reusable Symbol sets preserve collapsed state. Symbol Header Alignment: left-aligned Symbols section headings in normal and edit modes. Child Tier Sorting and Code Header Alignment: optional sibling Start sorting within parent blocks (off by default); left-aligned Code section headers. Automatic Start Sorting and Comment Scroll: optional project-level sort-Start enforcement keeps parent/child blocks together, preserves equal-time order, and sorts blank/invalid starts last. Comment insertion preserves the working viewport. Comment Start Time: manual Add comment copies the preceding row End into Start; missing End leaves Start blank. Video Loading Indicator: independent V1/V2 opening, buffering, ready and error status; percentage is buffered timeline coverage, not cloud download bytes. Comment Row Shortcut: Command-Option-C / Ctrl-Alt-C invokes Add comment in the main workspace and both pop-outs. Project Home Navigation Recovery: project-aware Load and imports share the Save picker ID and explicit Project home anchor by default. Basic file selection remains a recovery option. Allows basic file selection during background autosaves and explains blocked clicks. Bounds read-only recovery operations and prevents automatic project Load from running folder maintenance. File Management Stability: serializes project operations, verifies remembered folder identity, coordinates native pickers, prevents autosave folder writes during another project operation, and adds a diagnostic report, fresh-picker retry and explicit recovery JSON download. Shift-Command-S / Shift-Ctrl-S remains Project Save.',
   title(){
     return this.appName+' — Version '+this.version+' '+this.label;
   },
@@ -4420,7 +4421,6 @@ const XDom = {
     this.addBelow=this.q('addBelow');
     this.merge=this.q('merge');
     this.insertDurations=this.q('insertDurations');
-    this.computeLineDurations=this.q('computeLineDurations');
     this.followLineToggle=this.q('followLineToggle')||this.q('followToggle');
     this.addCommentRow=this.q('addCommentRow');
     this.generateCommentRows1=this.q('generateCommentRows1');
@@ -6293,27 +6293,14 @@ const XTranscript = {
     this.restoreScroll(scroll);
     XFiles.autosave();
   },
-  computeLineDurations(){
-    if(!XState.rows.length) return;
-    const scroll=this.captureScroll();
-    XUndo.push('Compute line durations');
+  computeLineDurations(rows=XState.rows){
+    // Shared model-only calculation. The Dur command owns Undo, rendering and save.
     let computed=0;
-    XState.rows.forEach(row=>{
-      if(this.isCommentRow(row)){ row.duration=''; return; }
-      const start=XUtils.parseTime(row.start);
-      const end=XUtils.parseTime(row.end);
-      if(row.start && row.end && Number.isFinite(start) && Number.isFinite(end) && end>=start){
-        row.duration=XUtils.formatDurationValue(end-start);
-        computed++;
-      }else{
-        row.duration='';
-      }
+    rows.forEach(row=>{
+      row.duration=this.isCommentRow(row)?'':this.mergedLineDuration(row.start,row.end);
+      if(row.duration!=='') computed++;
     });
-    this.render();
-    this.restoreScroll(scroll);
-    XFiles.autosave();
-    if(typeof XTranscriptPopout !== 'undefined') XTranscriptPopout.syncSoon();
-    XStatus.set('Computed line durations for '+computed+' row'+(computed===1?'':'s')+'.');
+    return computed;
   },
   clearSpeakerColumn(){
     if(!XState.rows.length){
@@ -6679,40 +6666,26 @@ const XTranscript = {
     });
   },
 
-  insertDurationsBetweenSelected(){
-    if(typeof XSidePane !== 'undefined' && typeof XSidePane.commitActiveFields === 'function'){
-      XSidePane.commitActiveFields({noUndo:true});
-    }
-
-    if(XState.selectedRowIds.size<2){
-      alert('Select two or more contiguous rows first.');
-      return;
-    }
-
-    const indexes=XState.rows.map((r,i)=>(XState.selectedRowIds.has(r.id) && !this.isCommentRow(r))?i:-1).filter(i=>i>=0).sort((a,b)=>a-b);
-    if(indexes.length<2){
-      alert('Select two or more contiguous non-Cmt transcript rows first.');
-      return;
-    }
-    const nonCommentIndexes=XState.rows.map((r,i)=>this.isCommentRow(r)?-1:i).filter(i=>i>=0);
+  planPauseDurationRows(rows=XState.rows,selected=XState.selectedRowIds){
+    const indexes=rows.map((r,i)=>(selected.has(r.id)&&!this.isCommentRow(r))?i:-1).filter(i=>i>=0);
+    if(indexes.length<2) return {durationRows:[],error:''};
+    const nonCommentIndexes=rows.map((r,i)=>this.isCommentRow(r)?-1:i).filter(i=>i>=0);
     const transcriptPositions=indexes.map(index=>nonCommentIndexes.indexOf(index));
     for(let i=1;i<transcriptPositions.length;i++){
       if(transcriptPositions[i]!==transcriptPositions[i-1]+1){
-        alert('Only contiguous non-Cmt transcript rows can receive between-line duration rows.');
-        return;
+        return {durationRows:[],error:'Select contiguous non-Cmt transcript rows to insert pause-duration rows.'};
       }
     }
 
     const durationRows=[];
     for(let i=1;i<indexes.length;i++){
-      const prev=XState.rows[indexes[i-1]];
-      const next=XState.rows[indexes[i]];
-      const prevEnd=XUtils.parseTime(prev.end);
-      const nextStart=XUtils.parseTime(next.start);
+      const prev=rows[indexes[i-1]];
+      const next=rows[indexes[i]];
+      const prevEnd=this.sortableStartSeconds({start:prev.end});
+      const nextStart=this.sortableStartSeconds({start:next.start});
 
       if(!prev.end || !next.start || !Number.isFinite(prevEnd) || !Number.isFinite(nextStart)){
-        alert('Each selected row pair needs the upper row End time and lower row Start time.');
-        return;
+        return {durationRows:[],error:'Each selected row pair needs a valid upper row End time and lower row Start time.'};
       }
 
       const gap=Math.max(0,nextStart-prevEnd);
@@ -6739,10 +6712,17 @@ const XTranscript = {
       });
     }
 
-    if(!durationRows.length) return;
-
+    return {durationRows,error:''};
+  },
+  insertDurationsBetweenSelected(){
+    if(!XState.rows.length) return;
+    if(typeof XSidePane !== 'undefined' && typeof XSidePane.commitActiveFields === 'function'){
+      XSidePane.commitActiveFields({noUndo:true});
+    }
+    const {durationRows,error}=this.planPauseDurationRows();
     const scroll=this.captureScroll();
-    XUndo.push('Insert duration rows');
+    XUndo.push('Compute durations');
+    const computed=this.computeLineDurations();
     const rebuilt=[];
     const insertedIds=[];
     const rowsByAfterIndex=new Map();
@@ -6757,10 +6737,12 @@ const XTranscript = {
       }
     });
 
-    XState.rows=rebuilt;
-    XState.selectedRowIds=new Set(insertedIds);
-    XState.activeRowId=insertedIds[0]||XState.activeRowId;
-    XState.selectionAnchorId=XState.activeRowId;
+    if(insertedIds.length){
+      XState.rows=rebuilt;
+      XState.selectedRowIds=new Set(insertedIds);
+      XState.activeRowId=insertedIds[0]||XState.activeRowId;
+      XState.selectionAnchorId=XState.activeRowId;
+    }
     if(typeof XSidePane !== 'undefined' && typeof XSidePane.sync === 'function'){
       XSidePane.sync();
     }
@@ -6769,7 +6751,8 @@ const XTranscript = {
     this.restoreScroll(scroll);
     XFiles.autosave();
     if(typeof XTranscriptPopout !== 'undefined') XTranscriptPopout.syncSoon();
-    XStatus.set('Created '+insertedIds.length+' pause-duration row'+(insertedIds.length===1?'':'s')+'.');
+    XStatus.set('Computed line durations for '+computed+' row'+(computed===1?'':'s')+'.'+(insertedIds.length?' Created '+insertedIds.length+' pause-duration row'+(insertedIds.length===1?'':'s')+'.':'')+(error?' No pause rows inserted: '+error:''));
+    if(error) alert('Line durations refreshed. No pause rows inserted. '+error);
   },
   originalTimeLabel(value){
     const seconds=XUtils.parseTime(value);
@@ -6792,6 +6775,13 @@ const XTranscript = {
       row.notes=marker;
     }
     return row;
+  },
+  mergedLineDuration(start,end){
+    // Use the existing strict timecode parser: parseTime alone maps malformed
+    // or empty values to zero. Preserve millisecond precision in the model.
+    const a=this.sortableStartSeconds({start});
+    const b=this.sortableStartSeconds({start:end});
+    return Number.isFinite(a)&&Number.isFinite(b)&&b>=a ? XUtils.formatDurationValue(b-a) : '';
   },
   mergeSelected(){
     // Commit and close an inline Line Note before rebuilding rows. Without this,
@@ -6860,7 +6850,7 @@ const XTranscript = {
       rowType:'transcript',
       start:firstTranscript.start||'',
       end:lastTranscript.end||'',
-      duration:firstTranscript.duration||'',
+      duration:this.mergedLineDuration(firstTranscript.start,lastTranscript.end),
       speaker:firstTranscript.speaker||'',
       transcript:parts.join(' ').replace(/\s+/g,' ').trim(),
       talkAction:transcriptRows.map(r=>r.talkAction||'').filter(Boolean).join(' '),
@@ -7155,7 +7145,7 @@ const XTranscript = {
     }
     input.value=(key==='start'||key==='end') ? XUtils.roundTranscriptTimeValue(row[key]) : (key==='duration' ? XUtils.formatDurationDisplay(row[key]) : (row[key]||''));
     input.placeholder=placeholder;
-    input.title=placeholder==='Start' ? 'Start time for this transcript line. Command/Ctrl-click seeks the video to this Start time. Command-Option/Ctrl-Alt-click inserts the current video time. Command-[ / Ctrl-[ also sets current video time.' : placeholder==='End' ? 'End time for this transcript line. Command/Ctrl-click seeks the video to this End time. Command-Option/Ctrl-Alt-click inserts the current video time. Command-] / Ctrl-] also sets current video time.' : placeholder==='Dur' ? 'Line duration computed by LineDur from End minus Start.' : 'Speaker label for this transcript line.';
+    input.title=placeholder==='Start' ? 'Start time for this transcript line. Command/Ctrl-click seeks the video to this Start time. Command-Option/Ctrl-Alt-click inserts the current video time. Command-[ / Ctrl-[ also sets current video time.' : placeholder==='End' ? 'End time for this transcript line. Command/Ctrl-click seeks the video to this End time. Command-Option/Ctrl-Alt-click inserts the current video time. Command-] / Ctrl-] also sets current video time.' : placeholder==='Dur' ? 'Line duration computed by Dur from End minus Start.' : 'Speaker label for this transcript line.';
     input.addEventListener('keydown',e=>{ if(key==='start' && XState.autoSortStart && e.key==='Enter'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();input.blur();} },true);
   input.onfocus=()=>{
       XState.activeRowId=row.id;
@@ -7912,7 +7902,7 @@ const XTranscript = {
 
       const duration=this.makeSmallInput(row,'duration','Dur');
       duration.readOnly=true;
-      duration.title='Line duration: End minus Start. Command/Ctrl-click inserts this row duration from End minus Start. Click LineDur to recompute all rows.';
+      duration.title='Line duration: End minus Start. Command/Ctrl-click inserts this row duration from End minus Start. Merge recomputes the merged line automatically. Click Dur to recompute all rows.';
       duration.addEventListener('mousedown',e=>{
         if(e.metaKey || e.ctrlKey){
           e.preventDefault();
@@ -15032,12 +15022,12 @@ const XPaneHelp = {
       video: {title:'Video pane help', preamble:'The Video pane contains tools for main-window video display and the synchronized Video pop-out. The pop-out can optionally attach compact transport controls and a longer waveform so the analyst can keep video, waveform, and playback control in one visual field.', items:[['Fr-Clip','Opens a V1 / V2 / Both menu. V1 or V2 captures that video frame as a PNG; Both captures V1 and V2 together. After Workspace Setup, PNGs save to FrameClips/[Project] and add a clickable link in Project Note; otherwise Gravar uses the Project folder or download fallback.'],['V-Clip','Exports a JSON clip specification for the selected transcript interval or active row. The spec includes start/end times plus FFmpeg-ready crop, scale, brightness, contrast, color, and RGB filter recipes for reproducing the current zoomed/panned display. After Workspace Setup, specs save to VideoClips/[Project]; otherwise the first V-Clip export in a session asks for a V-Clip folder used only for V-Clip specs.'],['Video loading status','The top status bar tracks V1 and V2 opening, loading, buffering, ready and failed states independently. Elapsed time appears while waiting; percentage means buffered timeline coverage, not downloaded bytes.'],['V1 visible / V2 visible','Shows or hides V1 or V2 in the main video pane without unloading media or changing playback, timing, waveform, or pop-out behavior.'],['Video Pop','Toggles the synchronized Video pop-out on and off. The pop-out is muted; audio and timing remain controlled by the main app.'],['Stack','Stacks V1 above V2 in both the main video pane and the Video pop-out. Uncheck it for side-by-side display in both places.'],['Controls','Attaches compact transport controls and a longer waveform to the Video pop-out. Transport/timing controls sit to the left of the waveform; compact unlabeled Video/Display/Waveform control rows sit to the right and send the same commands to the main app. The pop-out no longer has its own Controls button; turn attached controls off/on from the main Video pane.'],['Direct video gestures','Command/Ctrl-drag on a video zooms, plain drag pans after zooming, Command/Ctrl-Option/Alt-drag scrubs, and double-click resets zoom/pan.'],['Pop-out shortcuts','In the Video pop-out, F toggles fullscreen, Shift-Space plays/pauses, Command/Ctrl-Left/Right moves by 0.1 sec, and Command/Ctrl-Shift-Left/Right jumps by 1 sec.']]},
       ca: {title:'CA pane help', preamble:'The CA pane contains Conversation Analysis controls for parent/child tiers and copied transcript style buttons.', items:[['Child tiers','When Child tiers is checked, rows whose Transcript text begins with (( are child tiers under the nearest prior parent tier, rows beginning with a single ( are parent tiers, and italic Speaker rows can also be child tiers. When Child tiers is off, parentheses are ordinary transcript text and rows retain their own timecodes.'],['Force PT timecodes','When checked, child tiers under a parent tier are forced to use that parent tier’s Start/Stop/Dur values, including child tiers marked with double parentheses. When unchecked, child tiers retain their own Start/Stop/Dur values; merely becoming a child tier does not replace their timing.'],['Style buttons','B, I, color, and Clear use the same rich-text formatting functions as the Transcript pane.']]},
       transcript: {title:'Transcript pane help', preamble:'The Transcript pane contains rich-text formatting, transcript display controls, transcript pop-out controls, and find/replace.', items:[['sort-Start checkbox','Under Find & Replace, check to continuously order parent/transcript and Comment rows by Start time. Timing edits are sorted on commit (Enter or leaving Start); child tiers stay with their parent, equal times retain their order, and blank/invalid starts go last. Uncheck for manual ordering. This project setting is mirrored in the transcript pop-out.'],['Sort child tiers within parent','With sort-Start on, check to order siblings by their own Start time within each parent block. Off (default) retains existing sibling order; unchecking does not undo an earlier sort. Equal times stay stable and untimed siblings go last within the block. No timing values change. Saved with the project and mirrored in the transcript pop-out.'],['B / I / color buttons','Apply bold, italic, or selected color to the active rich-text field. Speaker-field italic/color styling is also inherited by the associated transcript line. Command/Ctrl-\ opens an inline Line Note popdown for the active transcript row; Command/Ctrl-Option/Alt-\ opens the Project Note popdown; Esc closes either popdown and writes changes back to the matching note panel.'],['Child tiers','Parentheses-based tier tagging applies only when Child tiers is checked: (( begins a child tier, a single ( begins a parent tier, and italic Speaker rows can also be child tiers. When Child tiers is off, parenthesized transcript text is treated as an ordinary full transcript line with its own timecodes. Child tiers retain their own Start/Stop/Duration unless Force PT timecodes is checked; Force PT applies equally to italic-Speaker and double-parentheses child tiers.'],['Clear','Removes rich-text formatting from the selected text in the active field.'],['Find / Replace','Choose Speaker or Transcript, enter literal Find text and optional replacement text, then use Find, Replace, or Replace all. Replace all is undoable with Command/Ctrl-Z.'],['Start/End shortcuts','Command-click / Ctrl-click a Start or End field seeks to that field time; Command-Option-click / Ctrl-Alt-click inserts the current time. Command-[ / Ctrl-[ sets Start; Command-] / Ctrl-] sets End for the active row.'],['Playback and line shortcuts','Option-Return on Mac splits the focused transcript line at the text cursor into a new row below. Command-click / Ctrl-click in a transcript text row plays that row or the selected row range once. Command-Option-click / Ctrl-Alt-click repeats that row or the selected row range until Escape or Shift-Space.'],['Follow coordination','When Follow is on, the active row and Code buttons coordinate with the current followed transcript row.']]},
-      workspace: {title:'Persistent workspace controls help', preamble:'The persistent workspace controls remain visible below the left pane regardless of which pane is open. They support timing, line management, Follow, frame stepping, playback, and rapid movement through the video.', items:[['Time display','Shows current time and total duration. Click the display to copy the current time.'],['Dur / LineDur','Dur inserts pause-duration rows between selected contiguous rows. LineDur computes row duration from End minus Start.'],['Follow','Highlights the current row during playback, keeps the primary followed row visible, and coordinates Code state with the followed line.'],['+line / +above / +below / del / Merge','Add, delete, or merge transcript rows. Shift-click rows to select a range before Merge or Dur.'],['[ and ]','Set Start and End from the current video time. Shortcuts: Command-[ / Ctrl-[ and Command-] / Ctrl-].'],['Transport row','Use −1s, frame back, Play, frame forward, and +1s for movement and playback. Command/Ctrl-Left/Right scrubs by 0.10 sec; Command-Shift/Ctrl-Shift-Left/Right jumps by 1.0 sec. Shift-Space toggles play/pause.'],['Playback','Command/Ctrl-click the Play button toggles play/pause; Command/Ctrl-Option/Alt-click starts playback from the focused row Start time; double-click Play resets playback speed to 100%.']], sections:[{title:'Transcript row fields', items:[['Start','The onset time for the row. The visible field rounds to tenths for readability, while internal/exported timing preserves millisecond precision. Command/Ctrl-click a Start field to seek the video to that Start time. Command-Option/Ctrl-Alt-click inserts the current video time into Start. Command-[ / Ctrl-[ also sets Start for the active row.'],['End / Stop','The offset time for the row. Command/Ctrl-click an End field to seek the video to that End time. Command-Option/Ctrl-Alt-click inserts the current video time into End. Command-] / Ctrl-] also sets End for the active row.'],['Dur','A computed display of End minus Start. Command/Ctrl-click a Dur field to insert that row duration. Click LineDur to compute or refresh row durations for all rows; exported durations preserve millisecond precision.'],['Speaker','The speaker or participant ID for the row. Speaker fields are right-justified, capped to seven visible characters, and inset by one character; italic or color formatting on the Speaker field is inherited by that row’s transcript text. Command/Ctrl-click a Speaker field to open the Speaker color menu.'],['Transcript','The main utterance/action text for the row. It supports rich text, symbol insertion, row segment playback, and coding shortcuts. Command/Ctrl-click plays this row or the selected row range once. Command/Ctrl-Option/Alt-click repeats this row or the selected row range until Escape or Shift-Space.']]}]},
+      workspace: {title:'Persistent workspace controls help', preamble:'The persistent workspace controls remain visible below the left pane regardless of which pane is open. They support timing, line management, Follow, frame stepping, playback, and rapid movement through the video.', items:[['Time display','Shows current time and total duration. Click the display to copy the current time.'],['Dur','Refreshes all non-Comment line durations from End minus Start. Select two or more contiguous transcript rows to also insert pause-duration rows between them. Both actions share one Undo. Invalid gap selections refresh durations without inserting rows.'],['Follow','Highlights the current row during playback, keeps the primary followed row visible, and coordinates Code state with the followed line.'],['+line / +above / +below / del / Merge','Add, delete, or merge transcript rows. Shift-click rows to select a range before Merge or Dur.'],['[ and ]','Set Start and End from the current video time. Shortcuts: Command-[ / Ctrl-[ and Command-] / Ctrl-].'],['Transport row','Use −1s, frame back, Play, frame forward, and +1s for movement and playback. Command/Ctrl-Left/Right scrubs by 0.10 sec; Command-Shift/Ctrl-Shift-Left/Right jumps by 1.0 sec. Shift-Space toggles play/pause.'],['Playback','Command/Ctrl-click the Play button toggles play/pause; Command/Ctrl-Option/Alt-click starts playback from the focused row Start time; double-click Play resets playback speed to 100%.']], sections:[{title:'Transcript row fields', items:[['Start','The onset time for the row. The visible field rounds to tenths for readability, while internal/exported timing preserves millisecond precision. Command/Ctrl-click a Start field to seek the video to that Start time. Command-Option/Ctrl-Alt-click inserts the current video time into Start. Command-[ / Ctrl-[ also sets Start for the active row.'],['End / Stop','The offset time for the row. Command/Ctrl-click an End field to seek the video to that End time. Command-Option/Ctrl-Alt-click inserts the current video time into End. Command-] / Ctrl-] also sets End for the active row.'],['Dur','A computed display of End minus Start. Command/Ctrl-click a Dur field to insert that row duration. Click Dur to compute or refresh row durations for all rows; exported durations preserve millisecond precision.'],['Speaker','The speaker or participant ID for the row. Speaker fields are right-justified, capped to seven visible characters, and inset by one character; italic or color formatting on the Speaker field is inherited by that row’s transcript text. Command/Ctrl-click a Speaker field to open the Speaker color menu.'],['Transcript','The main utterance/action text for the row. It supports rich text, symbol insertion, row segment playback, and coding shortcuts. Command/Ctrl-click plays this row or the selected row range once. Command/Ctrl-Option/Alt-click repeats this row or the selected row range until Escape or Shift-Space.']]}]},
       talkaction: {title:'Code pane help', preamble:'The Code pane assigns row-level analytic codes to the active transcript line. It is designed for rapid coding during playback, Follow, or segment-review workflows.', items:[['Code buttons','Click a code to toggle it on or off for the active transcript row. Selected codes are highlighted and stored in the row-level Code field. Uncoded transcript rows show an open-circle (○) Code hotspot at the right edge; Command-Option/Ctrl-Alt-click it to add the first Code. On existing Code icons, plain click shows the Code name, Command/Ctrl-click replaces or deletes the clicked Code, and Command/Ctrl-Option/Alt-click adds another Code from the palette.'],['Follow coordination','When Follow is on, the active row can shift with the currently followed transcript line, so the highlighted Code buttons reflect that line.'],['Transcript playback','Command-click / Ctrl-click a row plays the active row or selected row range once. Command-Option-click / Ctrl-Alt-click repeats the active row or selected row range until Escape or Shift-Space.'],['Section headers','Outside edit mode, click any section header to hide or show only the Code buttons belonging to that section. The triangle shows whether the section is expanded or collapsed. Built-in sections start collapsed; saved project and reusable Code-set states are restored.'],['Code definitions','Option/Alt-hover over a Code button to read its definition. In edit mode, change the definition in the field beneath each Code. Definitions travel with Project and shared Code JSON.'],['Edit pencil','Toggle code-edit mode. Edit mode temporarily reveals all Code buttons so you can add codes before/after the selected code, add section dividers, delete items, and drag-reorder the palette.'],['Import/export codes','Use Files → Project to import or export reusable Code sets without changing existing row-level codes.']]},
       notes: {title:'Line Note pane help', preamble:'The Line Note pane stores line-level analytic comments for the active transcript row. Command/Ctrl-/ opens the active line note in a popdown below the transcript row. Line Notes can use rich-text formatting for project save and RTF export, but they are not exported in TSV or ELAN.', items:[['Editing comments','Click in the Line Note area and type. The comment belongs to the currently active transcript row.'],['Rich-text formatting','Use the Transcript pane formatting tools for bold, italic, color, and clear formatting while the Line Note field is active.'],['Autosave/project save','Line Note formatting is preserved in autosave and project JSON.'],['RTF export','Transcript RTF export preserves Line Note formatting. TSV and ELAN exports omit Line Notes.'],['Follow caution','If Follow is on during playback, the active row may change. Pause or use segment hold when writing detailed comments for a specific row.']]},
       log: {title:'Project Note pane help', preamble:'The Project Note pane is a project-level rich-text notebook. It is not tied to a transcript line and is not included in TSV or ELAN exports. Command/Ctrl-Option/Alt-\ opens the same Project Note in a larger red-highlighted popdown below the active transcript row; the prior Command/Ctrl-Shift-\ shortcut is also accepted. Esc closes it and writes the content back to this pane.', items:[['Editing the Project Note','Click in the Project Note area and type general session notes, project decisions, calibration observations, or analytic memos.'],['Fr-Clip links','Fr-Clip captures add a clickable project-file link to the Project Note. Clicking the link asks Gravar to open that saved frame from the current Project folder.'],['Rich-text formatting','Use the Transcript pane formatting tools for bold, italic, color, and clear formatting while the Project Note field is active.'],['Project save/autosave','The Project Note is preserved in Gravar project JSON and autosaves.'],['Export Project Note','Use Files → Export Project Note to save the Project Note as a separate RTF file.'],['Not row-linked','Changing the active transcript row does not change the Project Note content.']]},
       popouts: {title:'Pop pane help', preamble:'The Pop pane gathers detached-window controls in one place so Video and Transcript panes can stay focused on their own editing/display tools.', items:[['Video Pop','Toggle the muted synchronized video pop-out window on/off. When Load V2 is active, the pop-out can show videos side by side or stacked V1 above V2. The bottom strip shows current time, progress, and duration.'],['Text Pop / Front / Close','Open, bring forward, or close the editable transcript pop-out window.'],['Main-window placeholder','When the video pop-out is open, the main video area shows a lightweight placeholder to reduce rendering pressure.'],['Shortcuts and web tips','The video pop-out supports Command-Option-C/Ctrl-Alt-C (Add comment), Shift-Space, Command/Ctrl arrow scrubbing, Command/Ctrl-Shift arrow jumps, fullscreen with F, and Option + hover web tips (Alt + hover on non-Mac systems) on V1, V2, controls, the stage, and the running-time strip.']],},
-      cmt: {title:'Comment pane help', preamble:'The Comment pane manages analytic comment rows. Comment rows are light-red anchors saved in the project but excluded from Follow, Dur, LineDur, and normal line numbering. Use Add comment or Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac) for a single comment row below the active transcript row, or generate interval anchors across the loaded media.', items:[['Add comment','Shortcut: Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac). Adds one Comment row below the selected/active transcript row. The Comment Start copies the immediately preceding row End time, or remains blank if no End is available. Opens the Line Note pane and keeps the new Comment in view. When sort-Start is enabled, the new row is placed chronologically.'],['Every 1m / 5m / 10m','Generates Comment anchors at regular intervals across the loaded media duration without duplicating existing Comment rows at the same times.'],['Show / Hide','Hide removes Comment rows from view without deleting them or their Line Notes; Show restores them.'],['Bottom placement','Comment controls are kept at the bottom of this pane so they remain in a consistent location.']]},
+      cmt: {title:'Comment pane help', preamble:'The Comment pane manages analytic comment rows. Comment rows are light-red anchors saved in the project but excluded from Follow, Dur, and normal line numbering. Use Add comment or Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac) for a single comment row below the active transcript row, or generate interval anchors across the loaded media.', items:[['Add comment','Shortcut: Command-Option-C (Mac) / Ctrl-Alt-C (non-Mac). Adds one Comment row below the selected/active transcript row. The Comment Start copies the immediately preceding row End time, or remains blank if no End is available. Opens the Line Note pane and keeps the new Comment in view. When sort-Start is enabled, the new row is placed chronologically.'],['Every 1m / 5m / 10m','Generates Comment anchors at regular intervals across the loaded media duration without duplicating existing Comment rows at the same times.'],['Show / Hide','Hide removes Comment rows from view without deleting them or their Line Notes; Show restores them.'],['Bottom placement','Comment controls are kept at the bottom of this pane so they remain in a consistent location.']]},
       groups: {title:'Group pane help', preamble:'The Group pane creates span-level visual indicators using vertical colored hairlines in the left transcript gutter. Groups are useful for marking analytic stretches that may span one or more transcript rows.', items:[['Filter','Select Group buttons in Filter mode to show matching units by Group ID, without assigning or removing Groups. Any/All and ±1 work like Code filtering. Clear restores the full transcript.'],['Group buttons','Select one or more transcript rows, then click a Group button to apply that Group. A colored hairline appears in the left gutter.'],['Toggle/removal','Click the same Group button on already marked selected rows to remove that Group hairline from those rows. Each Group can produce only one hairline per row.'],['Stable slots','The same Group keeps the same horizontal slot, so discontinuous stretches line up vertically.'],['Expandable gutter','The group gutter stays compact for up to three hairlines and expands when more Group slots are needed.'],['Tooltips','Hover over a hairline to see the Group label.'],['Edit mode','Use the pencil to add, delete, rename and style Group buttons and section headings. Drag a group grip to reorder it before or after another item; drag a section grip before or after another section to move the entire block. Drop at the end to move to the bottom. Moving a group to a different section changes inherited styles, not its assignments. The color dropdown uses colored circles matching Code; the open circle means inherit. Color and line style inherit from the current section unless overridden. Existing lines update in both windows.'],['Section rollups','Click left-aligned headers to expand or collapse a section. Edit mode reveals all groups without changing saved rollup states. Unsectioned groups stay visible.']]},
       symbols: {title:'Symbols pane help', preamble:'The Symbols pane provides a reusable transcription-symbol palette. In normal mode, clicking a symbol inserts it into the active transcript cursor. In edit mode, the palette itself can be modified.', items:[['Filter','Select symbols in Filter mode to match literal, case-sensitive transcript text. Any/All and ±1 work like Code filtering; parent/child units stay together. No symbol is inserted. Clear restores the full transcript.'],['Insert mode','With the pencil off, click a symbol to insert it into the active Transcript field or transcript pop-out cursor.'],['Edit mode','Click the pencil to edit symbols and descriptions. Use +before, +after, +section, and delete to manage the list.'],['Drag reorder','In edit mode, drag symbol rows or section dividers to reorganize the palette.'],['Sections','Built-in sections start collapsed; all new default symbols belong to sections. Click a left-aligned heading to collapse (▶) or expand (▼) the symbols until the next heading. Edit mode reveals all symbols without changing the stored rollup state. Projects and reusable Symbol sets retain this state.'],['Pop-out support','Symbol insertion can target the transcript pop-out when its cursor is the most recent active transcript cursor.'],['Import/export symbols','Use Files → Project to import or export reusable Symbols sets. Projects still save their current symbol set, but reusable sets can live outside any one project.']]},
       about: {title:'About pane help', preamble:'The About pane gives a brief description of Gravar and its purpose as a local browser-based workspace for video transcription and interaction analysis.', items:[['Purpose','Use this pane for orientation to the app and its overall design.'],['Local operation','Gravar runs as a single HTML file in the browser; project data is saved separately.'],['Related panes','Use Files for project operations, Wave for waveform alignment/display, Video for visual display tools, and Transcript for formatting/pop-out controls.']]},
@@ -19758,7 +19748,7 @@ video.scrubbing{cursor:ew-resize}
    Button dimensions are fixed at the smallest responsive size across all window sizes. */
 .pop-control-panel{grid-column:1;grid-row:1;display:grid;grid-template-rows:repeat(3,18px);gap:2px;width:100%;max-width:225px;min-width:0;justify-self:end;align-self:center;box-sizing:border-box}
 .pop-control-row{display:grid!important;align-items:stretch;justify-content:stretch;gap:2px;width:100%;min-width:0;height:auto;min-height:0;box-sizing:border-box;background:transparent;color:inherit;position:static;padding:0;z-index:auto}
-.pop-control-row.top-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pop-control-row.top-row{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pop-control-row.middle{grid-template-columns:repeat(5,minmax(0,1fr))}
 .pop-transport{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:2px;width:100%;min-width:0;box-sizing:border-box}
 .pop-wave-wrap{grid-column:2;grid-row:1;height:56px;background:#56657a;border:none;border-radius:5px;overflow:hidden;position:relative;width:100%;max-width:900px;min-width:0;justify-self:stretch;align-self:center;box-sizing:border-box}
@@ -20030,15 +20020,14 @@ video.scrubbing{cursor:ew-resize}
 <div class="attached-controls" id="popAttachedControls" title="Optional attached controls. Transport/timing controls stay on the left, the waveform stays centered, and compact video/waveform controls sit in three single rows on the right. Keyboard: Shift-Space play/pause, Command/Ctrl-Left/Right 0.1 sec, Command/Ctrl-Shift-Left/Right 1 sec, F fullscreen.">
   <div class="pop-control-panel" title="Attached main-app controls. Buttons send the same commands to the main Gravar app.">
     <div class="pop-control-row top-row" title="Transcript timing and line-management controls.">
-      <button id="popDur" title="Dur: create pause-duration rows between selected contiguous rows">Dur</button>
-      <button id="popLineDur" title="LineDur: compute each row duration from End minus Start">LineDur</button>
+      <button id="popDur" title="Dur: refresh all line durations (End minus Start); also insert pause rows between selected contiguous transcript lines">Dur</button>
       <button id="popFollow" title="Highlight the transcript row at the current video time">Follow</button>
       <button id="popDelete" title="Delete the active transcript row: Command/Ctrl-Delete or Command/Ctrl-Backspace">Delete</button>
     </div>
     <div class="pop-control-row middle" title="Transcript row controls and Start/End timestamp controls.">
       <button id="popAddBelow" title="Insert transcript row below: Command/Ctrl-Return">line↓</button>
       <button id="popAddAbove" title="Insert transcript row above: Command/Ctrl-Shift-Return">line↑</button>
-      <button id="popMerge" title="Merge selected contiguous rows: Command/Ctrl-M">Merge</button>
+      <button id="popMerge" title="Merge selected contiguous rows and recompute duration from merged Start and End: Command/Ctrl-M">Merge</button>
       <button id="popStartBtn" title="Set Start time: Command/Ctrl-[">[</button>
       <button id="popEndBtn" title="Set End time: Command/Ctrl-]">]</button>
     </div>
@@ -20106,7 +20095,6 @@ const popAttachedControls=document.getElementById('popAttachedControls');
 const popWaveform=document.getElementById('popWaveform');
 const popWaveCtx=popWaveform ? popWaveform.getContext('2d') : null;
 const popDur=document.getElementById('popDur');
-const popLineDur=document.getElementById('popLineDur');
 const popFollow=document.getElementById('popFollow');
 const popDelete=document.getElementById('popDelete');
 const popAddBelow=document.getElementById('popAddBelow');
@@ -20618,7 +20606,6 @@ function wireAttachedControl(button,command,extra){
 }
 
 wireAttachedControl(popDur,'clickMainButton',{buttonId:'insertDurations'});
-wireAttachedControl(popLineDur,'clickMainButton',{buttonId:'computeLineDurations'});
 wireAttachedControl(popFollow,'clickMainButton',{buttonId:'followLineToggle'});
 wireAttachedControl(popDelete,'clickMainButton',{buttonId:'deleteActiveLine'});
 wireAttachedControl(popAddBelow,'clickMainButton',{buttonId:'addBelow'});
@@ -21158,7 +21145,7 @@ document.addEventListener('keydown',event=>{
           XFiles.autosave();
         }
         else if(data.command==='clickMainButton' && typeof data.buttonId==='string'){
-          const allowedPopoutButtons={addCommentRow:1,insertDurations:1,computeLineDurations:1,followLineToggle:1,deleteActiveLine:1,addBelow:1,addAbove:1,merge:1,startBtn:1,endBtn:1,captureFrameBtn:1,exportVideoClip:1,primaryVideoVisibleToggle:1,secondaryVideoVisibleToggle:1,waveAmpDown:1,waveAmpUp:1};
+          const allowedPopoutButtons={addCommentRow:1,insertDurations:1,followLineToggle:1,deleteActiveLine:1,addBelow:1,addAbove:1,merge:1,startBtn:1,endBtn:1,captureFrameBtn:1,exportVideoClip:1,primaryVideoVisibleToggle:1,secondaryVideoVisibleToggle:1,waveAmpDown:1,waveAmpUp:1};
           if(allowedPopoutButtons[data.buttonId]){
             const button=document.getElementById(data.buttonId);
             if(button && typeof button.click==='function') button.click();
@@ -23742,6 +23729,18 @@ const XDiagnostics = {
       this.assert(preserved.retained===2&&preserved.items.find(i=>i.id==='g1').lineStyle==='dashed'&&preserved.items.find(i=>i.id==='g1').styleColor==='red','Shared Group import preserves missing assigned IDs and effective styles');
       let rejected=0;for(const invalid of [{...replacement,groupDefinitions:[{id:'x',label:'X'},{id:'x',label:'Y'}]},{...replacement,type:'symbol-set'},{...replacement,groupDefinitions:[{id:'g1',type:'section',title:'Conflict'}]}]){try{XGroupPalette.planGroupSet(invalid,orderFixture,XState.groupRanges);}catch(e){rejected++;}}
       this.assert(rejected===3&&XState.groupDefinitions===orderFixture,'Shared Group import rejects invalid files without mutating project');
+      this.assert(XTranscript.mergedLineDuration('00:01.125','00:05.876')==='4.751','Merge duration uses exact merged boundaries including pauses');
+      this.assert(XTranscript.mergedLineDuration('00:00.000','00:00.000')==='0.000'&&XTranscript.mergedLineDuration('0','1.25')==='1.250','Merge duration accepts zero and decimal seconds');
+      this.assert([['','5'],['1',''],['bad','5'],['1','bad'],['1:bad','5'],['5','1']].every(([a,b])=>XTranscript.mergedLineDuration(a,b)===''),'Merge duration clears missing, malformed and reversed bounds');
+      {
+        const fixture=[{id:'dur-a',start:'1.125',end:'2.375',duration:'99',speaker:'A'}, {id:'dur-c',rowType:'comment',start:'2.375',duration:'99'}, {id:'dur-b',start:'3.125',end:'5',duration:'99',speaker:'B'}, {id:'dur-d',start:'bad',end:'9',duration:'99'}];
+        const result=XTranscript.planPauseDurationRows(fixture,new Set(['dur-a','dur-b']));
+        this.assert(result.durationRows.length===1&&result.durationRows[0].row.duration==='0.750'&&result.durationRows[0].row.transcript==='(0.8)','Dur plans selected gaps across Comment rows');
+        this.assert(XTranscript.computeLineDurations(fixture)===2&&fixture.map(r=>r.duration).join('|')==='1.250||1.875|','Dur recomputes exact row durations and clears invalid/Comment durations');
+        this.assert(!XTranscript.planPauseDurationRows(fixture,new Set(['dur-a'])).durationRows.length&&!XTranscript.planPauseDurationRows(fixture,new Set(['dur-a'])).error,'Dur single selection does not insert gaps');
+        this.assert(!!XTranscript.planPauseDurationRows(fixture,new Set(['dur-a','dur-d'])).error,'Dur rejects noncontiguous gap selection');
+        this.assert(!!XTranscript.planPauseDurationRows(fixture,new Set(['dur-b','dur-d'])).error,'Dur rejects malformed gap boundaries');
+      }
       this.add('PASS','Stress tests completed'   ,'Temporary project state will be restored now.');
     }catch(err){
       this.add('FAIL','Stress test runner error',err && err.message ? err.message : String(err));
@@ -23929,6 +23928,7 @@ const XDiagnostics = {
     this.add(this.functionExists(XTranscript.mergeSelected), 'Merge selected rows function is available');
     {
       const mergeSource=String(XTranscript.mergeSelected||'');
+      this.add(mergeSource.includes('duration:this.mergedLineDuration(firstTranscript.start,lastTranscript.end)')?'PASS':'FAIL','Merge recomputes duration from merged bounds','Uses actual merged Start and End instead of copying the first row duration.');
       this.add(mergeSource.includes('XLineNotePopdown.close()') ? 'PASS' : 'FAIL', 'Merge commits an open inline Line Note before rebuilding rows', 'Prevents an inline Line Note from remaining attached to a row that is removed by Merge.');
       this.add(!mergeSource.includes('this.selectOne(merged.id)') && mergeSource.includes('this.markRows()') ? 'PASS' : 'FAIL', 'Merge avoids stale post-merge side-pane commit', 'The merged row is marked and synced directly so old side-pane Line Note/Code values cannot overwrite merged data.');
       this.add(mergeSource.includes("join('<br>-----<br>')") ? 'PASS' : 'FAIL', 'Multiple merged Line Notes use a visible divider', 'Each preserved Line Note is separated by a new line, -----, and another new line.');
@@ -23939,12 +23939,12 @@ const XDiagnostics = {
       this.add(deleteSource.includes('selected.size>1') && deleteRowsSource.includes("XUndo.push(count>1 ? 'Delete '+count+' lines'") ? 'PASS' : 'FAIL', 'Multiple selected rows delete as one Undoable operation', 'Shift-selected rows are removed together; one Undo snapshot restores the full block and its row metadata.');
     }
     this.add(this.functionExists(XTranscript.computeLineDurations), 'Compute transcript-line durations function is available',
-      'LineDur overwrites each row duration from End minus Start, using millisecond-precision stored times while displaying rounded tenths.');
+      'Dur overwrites each row duration from End minus Start, using millisecond-precision stored times while displaying rounded tenths.');
     this.add(this.functionExists(XTranscript.updateCurrentSpokenRow), 'Current-line highlighting function is available',
       XState.followLineHighlight ? 'Follow highlighting is currently on.' : 'Follow highlighting is currently off.');
 
-    this.add(this.functionExists(XTranscript.insertDurationsBetweenSelected), 'Create between-line duration rows function is available',
-      'Select contiguous rows, then click Dur to create separate pause rows containing gap tokens like (0.4) and transition speaker labels like SP1-SP2.');
+    this.add((typeof XTranscript.insertDurationsBetweenSelected==='function' && typeof XTranscript.planPauseDurationRows==='function' && !document.getElementById('computeLineDurations'))?'PASS':'FAIL', 'Unified Dur control is available',
+      'Dur refreshes line durations and, for contiguous multi-row selections, creates separate pause rows containing gap tokens like (0.4) and transition speaker labels like SP1-SP2.');
     this.add(this.functionExists(XTranscript.addLine), 'Add line function is available');
     this.add(this.functionExists(XTranscript.addRelative), 'Add above/below function is available');
     this.add(this.functionExists(XTranscript.setStart), 'Set Start timestamp function is available');
@@ -24634,7 +24634,6 @@ const XApp = {
       XDom.addBelow.onclick=()=>{XTranscript.addRelative('below');XTranscriptPopout.syncSoon();};
       XDom.merge.onclick=()=>{XTranscript.mergeSelected();XTranscriptPopout.syncSoon();};
       if(XDom.insertDurations) XDom.insertDurations.onclick=()=>{XTranscript.insertDurationsBetweenSelected();XTranscriptPopout.syncSoon();};
-      if(XDom.computeLineDurations) XDom.computeLineDurations.onclick=()=>{XTranscript.computeLineDurations();XTranscriptPopout.syncSoon();};
       if(XDom.addCommentRow) XDom.addCommentRow.onclick=()=>{XTranscript.addCommentRowBelowSelection();XTranscriptPopout.syncSoon();};
       if(XDom.generateCommentRows1) XDom.generateCommentRows1.onclick=()=>{XTranscript.generateCommentRows(1);XTranscriptPopout.syncSoon();};
       if(XDom.generateCommentRows5) XDom.generateCommentRows5.onclick=()=>{XTranscript.generateCommentRows(5);XTranscriptPopout.syncSoon();};
@@ -30221,7 +30220,7 @@ function XEnsureVClipDrawingOverlay135(spec){
    Keeps visible build surfaces synchronized with XBuild at startup.
 ========================= */
 (function(){
-  const EXPECTED_VERSION='0.6.233';
+  const EXPECTED_VERSION='0.6.235';
   const EXPECTED_LABEL='Standalone Web';
   function syncBuildLabels(){
     try{
