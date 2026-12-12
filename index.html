@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 
 <!--
-Gravar v0.6.235 — Unified Duration Control
+Gravar v0.6.236 — Manage Codes and LineDur
 Single-file web app with modular internal architecture.
 
 Current release highlights:
-- Dur refreshes all line durations and, with contiguous selected transcript rows, inserts pause-duration rows as a single undoable operation. The separate LineDur button is removed.
+- Manage Codes inventories all assigned and palette codes, supports show, staged replace/remove/add/delete, optional default restoration, and recognized-only transcript exports. LineDur is restored as a duration-only action; Dur retains combined operation.
 - Merge recalculates the resulting line duration from the merged Start and End, including intervening gaps. Missing, invalid or reversed boundaries leave Duration blank.
 - Refined default coding definitions: NavB replaces nav in the built-in palette; mTraM has no definition text; AI, preYel, abdn and embodied definitions clarified. IDs and saved project annotations are unchanged.
 - Built-in Code definitions appear in Option/Alt-hover tips, can be edited, and persist in Project and shared Code JSON.
@@ -44,7 +44,7 @@ Current release highlights:
 - Files keeps the tabbed submenu layout; selecting Project shows its core controls directly below the Project tab row (no redundant Project accordion/header), followed by independent Codes & Symbols and Project files roll-downs. Project name remains persistently visible at the bottom of the Files pane.
 - A 2-pixel gap now separates the Codes & Symbols and Project files roll-down headers for clearer visual distinction.
 - Built-in Symbols use the supplied DEAN set: Gap, Onset-offset-return, Arrows, Bracket, Triangles & Dots, Square, Letters, and Lines.
-- Built-in Codes now load the shared Gravar default code system with DEAN, Todd minspeak, Linda, Pre-emptive & Transition, and Embodied sections; legacy built-in code palettes migrate automatically while customized project palettes are preserved.
+- Built-in Codes now load the shared Gravar default code system with DEAN, Todd minspeak, Linda, Pre-emptive & Transition, and Embodied sections; all saved project Code palettes are preserved; defaults are optional.
 - Uncoded transcript rows now show a small open-circle Code hotspot at the right edge; Command-Option-click (Ctrl-Alt-click on non-Mac systems) opens the existing Add Code palette.
 - Line Note and Project Note shortcuts are included in the Option/Alt-hover tips for their buttons and for transcript lines/text fields in both the main transcript and transcript pop-out.
 - Play button cursor is now a normal pointer unless the playback-speed modifier is actively held (Command on macOS; Ctrl on non-Mac platforms).
@@ -94,7 +94,7 @@ Architecture note for v0.6.226:
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Gravar — Version 0.6.235 Standalone Web</title>
+<title>Gravar — Version 0.6.236 Standalone Web</title>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <style>
 :root{
@@ -505,6 +505,15 @@ textarea.side{width:100%;height:100%;resize:none;border:1px solid #cfd9e6;border
 
 
 .talk-pane{height:100%;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:6px}
+#manageCodesDialog{width:min(840px,92vw);max-height:85vh;padding:18px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:#1e293b;font:13px system-ui,sans-serif;overflow:auto}
+#manageCodesDialog::backdrop{background:#0f172a66}
+#manageCodesDialog h2{font-size:18px;margin:0 0 8px}
+#manageCodesDialog .mc-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#manageCodesDialog table{border-collapse:collapse;width:100%;font-size:12px}
+#manageCodesDialog th,#manageCodesDialog td{border-bottom:1px solid #e2e8f0;padding:6px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+#manageCodesDialog td select{max-width:180px;width:100%}
+#manageCodesDialog button,#manageCodesDialog select{min-height:27px}
+#manageCodesDialog .mc-count{text-align:right;font-variant-numeric:tabular-nums}
 .talk-code-toolbar{display:flex;gap:6px;align-items:center;justify-content:flex-start;flex-wrap:wrap}
 .talk-code-edit-toggle{width:28px;min-width:28px;min-height:26px;height:26px;padding:2px 4px;border-radius:7px;font-size:14px;background:#fff;border:1px solid #cfd9e6}
 .talk-code-edit-toggle.active{background:#dbeafe;border-color:#93c5fd;color:#1d4ed8}
@@ -3170,6 +3179,7 @@ input[type=reset],
 <label class="filebtn" for="waveCalibrationImportFile" title="Import only waveform alignment/calibration from an older Gravar project JSON. Current transcript, media assignment, codes, notes, and other project settings are not replaced. Opens in Project home when project-aware selection is available.">Waveform calibration</label>
 </div>
 <div class="files-submenu-panel" data-files-panel="export">
+<label style="flex-basis:100%;font-size:12px" title="Unchecked exports only Codes recognized by the active palette. Project JSON always preserves all Codes."><input type="checkbox" id="exportUnrecognizedCodes"> Include unrecognized Codes</label>
 <button id="saveTsv" title="Export TSV plain-text transcript">TSV</button>
 <button id="exportXls" title="Export Excel-readable .xls transcript table with rich-text styles, Courier font, hidden gridlines, and Start/End/Duration rounded to 0.1 sec">XLS</button>
 <button id="exportElan" title="Export ELAN .eaf file">ELAN</button>
@@ -3283,7 +3293,7 @@ input[type=reset],
 <div class="info-popup-body">
 <div class="left-pane-title"><span class="left-pane-title-text">About</span><button class="pane-help-btn" data-pane-help="about" title="About pane help">?</button></div>
 <p><strong>Gravar</strong> is a browser-based video transcription workspace for detailed interaction analysis. It is designed for timed transcript construction while viewing video, inspecting the audio waveform, and recording line-level talk/action notes.</p>
-<p id="aboutCurrentVersion"><strong>Current version:</strong> Gravar 0.6.235 — Standalone Web. Dur refreshes all line durations and inserts pause rows for contiguous multi-line selections in one undoable action. Merge recalculates Line Duration from the merged Start and End, including intervening pauses; missing, invalid or reversed boundaries leave Duration blank. Refined default Code definitions (including NavB) are available via Option/Alt-hover and editable in Code edit mode; saved in Project and shared Code JSON. Files → Project → Codes, Symbols &amp; Groups imports and exports reusable Group definitions and styles without transferring transcript assignments. Group edit mode supports drag reordering of individual groups and whole sections. Group color dropdown displays colored circle choices matching Code. Group palette supports inherited color and line style and left-aligned collapsible section headers. Built-in DEAN Code and Symbols palettes have been updated from the supplied sets; existing saved palettes are retained. Symbol and Group panes now offer view-only transcript filtering, with Any/All and ±1 context; only one palette filter is active at a time. Sort child tiers optionally orders siblings by Start while keeping each parent block together. Code and Symbols section headings start collapsed on a fresh launch, are left-aligned, and click to collapse or expand in normal mode; edit mode reveals all items. Loaded projects and reusable palettes retain saved rollup states. Project-aware Load, Import and Save dialogs share the Project home location. Command-Option-C on macOS (Ctrl-Alt-C on non-Mac systems) creates a Comment row. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) now invokes the same Project Save workflow as Files → Project → Save, including the existing Project-folder verification behavior. The shortcut is documented in Save web tips and Help. This release defaults to project-aware file selection, retains optional Basic picker recovery, bounds read-only recovery, and preserves coordinated file operations, verified folder identity, and Files → Diag recovery controls.</p>
+<p id="aboutCurrentVersion"><strong>Current version:</strong> Gravar 0.6.236 — Standalone Web. Manage Codes supports optional palette restoration, bulk code reconciliation and recognized-only transcript export. LineDur refreshes durations only. Dur refreshes all line durations and inserts pause rows for contiguous multi-line selections in one undoable action. Merge recalculates Line Duration from the merged Start and End, including intervening pauses; missing, invalid or reversed boundaries leave Duration blank. Refined default Code definitions (including NavB) are available via Option/Alt-hover and editable in Code edit mode; saved in Project and shared Code JSON. Files → Project → Codes, Symbols &amp; Groups imports and exports reusable Group definitions and styles without transferring transcript assignments. Group edit mode supports drag reordering of individual groups and whole sections. Group color dropdown displays colored circle choices matching Code. Group palette supports inherited color and line style and left-aligned collapsible section headers. Built-in DEAN Code and Symbols palettes have been updated from the supplied sets; existing saved palettes are retained. Symbol and Group panes now offer view-only transcript filtering, with Any/All and ±1 context; only one palette filter is active at a time. Sort child tiers optionally orders siblings by Start while keeping each parent block together. Code and Symbols section headings start collapsed on a fresh launch, are left-aligned, and click to collapse or expand in normal mode; edit mode reveals all items. Loaded projects and reusable palettes retain saved rollup states. Project-aware Load, Import and Save dialogs share the Project home location. Command-Option-C on macOS (Ctrl-Alt-C on non-Mac systems) creates a Comment row. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) now invokes the same Project Save workflow as Files → Project → Save, including the existing Project-folder verification behavior. The shortcut is documented in Save web tips and Help. This release defaults to project-aware file selection, retains optional Basic picker recovery, bounds read-only recovery, and preserves coordinated file operations, verified folder identity, and Files → Diag recovery controls.</p>
 <p>The app runs locally in the browser as a single HTML file. Project data is saved separately as JSON, with optional TSV/CSV export for use in spreadsheets or other analysis tools.</p>
 <p>Major functions include video loading, waveform navigation, transcript rows with Start/End/Speaker fields, editable transcript pop-out, video pop-out, transcript pop-out, symbol insertion, autosave, TSV/CSV/RTF export, and diagnostics.</p>
 <h3>License</h3>
@@ -3303,7 +3313,7 @@ input[type=reset],
 <button class="soft" id="downloadFormattedHelp" title="Download the updated Help/User Manual as a formatted, scrollable HTML file that documents current Gravar features and can be printed or saved as PDF.">Download User Manual</button>
 </div>
 <h3>Gravar help guide and user manual</h3>
-<p id="helpCurrentVersion"><strong>Current version:</strong> Gravar 0.6.235 — Standalone Web.</p>
+<p id="helpCurrentVersion"><strong>Current version:</strong> Gravar 0.6.236 — Standalone Web.</p>
 <p><strong>Gravar</strong> is a browser-based workspace for detailed video/audio transcription and interaction analysis. It combines synchronized media playback, transcript timing, waveform inspection, transcript-linked coding, comments, group/span indicators, pop-out displays, project saving, and structured exports in a single local HTML application.</p>
 <h3>Basic workflow</h3>
 <ol>
@@ -3492,6 +3502,7 @@ input[type=reset],
 </div>
 <div class="grid4 actiongrid">
 <button class="soft" id="insertDurations" title="Dur: refresh all line durations (End minus Start); also insert pause rows between selected contiguous transcript lines">Dur</button>
+<button class="soft" id="computeLineDurations" title="LineDur: refresh all line durations only; do not insert pause rows">LineDur</button>
 <button class="soft" id="followLineToggle" title="Highlight the transcript row at the current video time">Follow</button>
 <button class="soft" id="deleteActiveLine" title="Delete the active transcript row, or delete the full Shift-selected row range: Command/Ctrl-Delete or Command/Ctrl-Backspace">Delete</button>
 </div>
@@ -3531,6 +3542,7 @@ input[type=reset],
 <div class="talk-code-toolbar">
 <button aria-label="Toggle Code code edit mode" class="talk-code-edit-toggle" id="talkCodeEditToggle" title="Toggle Code code edit mode">✎</button>
 <button aria-label="Toggle transcript filtering by Code" class="talk-code-filter-toggle" id="talkCodeFilterToggle" title="Filter transcript by selected Code buttons">Filter</button>
+<button class="talk-code-filter-toggle" id="manageCodesBtn" type="button" title="Inventory, show, replace or remove transcript Codes; manage the active palette">Manage Codes</button>
 <button class="talk-code-tool" id="talkCodeAddBefore">+before</button>
 <button class="talk-code-tool" id="talkCodeAddAfter">+after</button>
 <button class="talk-code-tool" id="talkCodeAddSection">+section</button>
@@ -3900,9 +3912,9 @@ input[type=reset],
 ========================= */
 const XBuild = Object.freeze({
   appName: 'Gravar',
-  version: '0.6.235',
+  version: '0.6.236',
   label: 'Standalone Web',
-  description: 'Unified Duration Control: Dur refreshes all line durations and optionally inserts pause rows between contiguous selected lines in one undoable action. Merge Duration Repair: Merge recomputes Line Duration from the merged End minus Start, including intervening pauses; missing, invalid or reversed bounds leave Duration blank. Shared Group palettes: import/export definitions, IDs, colors, line styles, section order and rollups; retain existing assigned groups absent from the imported set. Group palette reordering: drag individual groups or entire sections in edit mode; reorder persists in projects. Group color dropdown repair: matches Code color-circle glyphs instead of relying on native option text coloring. Group line styles and section rollups: edit Group or section color and solid/dashed/dotted/double line style; existing assignments update in both transcript windows. Group headings click to collapse or expand; edit mode reveals all, and projects retain rollup states. Updated DEAN default Code and Symbols palettes; all sections start collapsed and existing saved palettes are retained. Symbol and Group transcript filters: literal symbol text or assigned Group IDs, Any/All and adjacent parent-tier context, one active palette at a time, synchronized with the transcript pop-out. Code and Symbols sections start collapsed on a fresh launch; saved rollup states are honored when loading projects or shared palettes.  Symbol Section Rollups: click a section heading to show or hide its symbols; edit mode reveals all symbols. Project and reusable Symbol sets preserve collapsed state. Symbol Header Alignment: left-aligned Symbols section headings in normal and edit modes. Child Tier Sorting and Code Header Alignment: optional sibling Start sorting within parent blocks (off by default); left-aligned Code section headers. Automatic Start Sorting and Comment Scroll: optional project-level sort-Start enforcement keeps parent/child blocks together, preserves equal-time order, and sorts blank/invalid starts last. Comment insertion preserves the working viewport. Comment Start Time: manual Add comment copies the preceding row End into Start; missing End leaves Start blank. Video Loading Indicator: independent V1/V2 opening, buffering, ready and error status; percentage is buffered timeline coverage, not cloud download bytes. Comment Row Shortcut: Command-Option-C / Ctrl-Alt-C invokes Add comment in the main workspace and both pop-outs. Project Home Navigation Recovery: project-aware Load and imports share the Save picker ID and explicit Project home anchor by default. Basic file selection remains a recovery option. Allows basic file selection during background autosaves and explains blocked clicks. Bounds read-only recovery operations and prevents automatic project Load from running folder maintenance. File Management Stability: serializes project operations, verifies remembered folder identity, coordinates native pickers, prevents autosave folder writes during another project operation, and adds a diagnostic report, fresh-picker retry and explicit recovery JSON download. Shift-Command-S / Shift-Ctrl-S remains Project Save.',
+  description: 'Manage Codes: all-code inventory, staged reconciliation, optional default palette, recognized-only transcript exports with opt-in for unrecognized codes. LineDur restored for duration-only refresh. Unified Duration Control: Dur refreshes all line durations and optionally inserts pause rows between contiguous selected lines in one undoable action. Merge Duration Repair: Merge recomputes Line Duration from the merged End minus Start, including intervening pauses; missing, invalid or reversed bounds leave Duration blank. Shared Group palettes: import/export definitions, IDs, colors, line styles, section order and rollups; retain existing assigned groups absent from the imported set. Group palette reordering: drag individual groups or entire sections in edit mode; reorder persists in projects. Group color dropdown repair: matches Code color-circle glyphs instead of relying on native option text coloring. Group line styles and section rollups: edit Group or section color and solid/dashed/dotted/double line style; existing assignments update in both transcript windows. Group headings click to collapse or expand; edit mode reveals all, and projects retain rollup states. Updated DEAN default Code and Symbols palettes; all sections start collapsed and existing saved palettes are retained. Symbol and Group transcript filters: literal symbol text or assigned Group IDs, Any/All and adjacent parent-tier context, one active palette at a time, synchronized with the transcript pop-out. Code and Symbols sections start collapsed on a fresh launch; saved rollup states are honored when loading projects or shared palettes.  Symbol Section Rollups: click a section heading to show or hide its symbols; edit mode reveals all symbols. Project and reusable Symbol sets preserve collapsed state. Symbol Header Alignment: left-aligned Symbols section headings in normal and edit modes. Child Tier Sorting and Code Header Alignment: optional sibling Start sorting within parent blocks (off by default); left-aligned Code section headers. Automatic Start Sorting and Comment Scroll: optional project-level sort-Start enforcement keeps parent/child blocks together, preserves equal-time order, and sorts blank/invalid starts last. Comment insertion preserves the working viewport. Comment Start Time: manual Add comment copies the preceding row End into Start; missing End leaves Start blank. Video Loading Indicator: independent V1/V2 opening, buffering, ready and error status; percentage is buffered timeline coverage, not cloud download bytes. Comment Row Shortcut: Command-Option-C / Ctrl-Alt-C invokes Add comment in the main workspace and both pop-outs. Project Home Navigation Recovery: project-aware Load and imports share the Save picker ID and explicit Project home anchor by default. Basic file selection remains a recovery option. Allows basic file selection during background autosaves and explains blocked clicks. Bounds read-only recovery operations and prevents automatic project Load from running folder maintenance. File Management Stability: serializes project operations, verifies remembered folder identity, coordinates native pickers, prevents autosave folder writes during another project operation, and adds a diagnostic report, fresh-picker retry and explicit recovery JSON download. Shift-Command-S / Shift-Ctrl-S remains Project Save.',
   title(){
     return this.appName+' — Version '+this.version+' '+this.label;
   },
@@ -3972,7 +3984,7 @@ const XCodeDefaults = Object.freeze({
   legacyBuiltIns: Object.freeze([
     Object.freeze([{"id":"talk-question","label":"question"},{"id":"talk-answer","label":"answer"},{"id":"talk-repair","label":"repair"},{"id":"talk-overlap","label":"overlap"}])
   ]),
-  cloneItems(items){ return (items||[]).map(item=>Object.assign({},item)); },
+  cloneItems(items){ return (items||[]).map(item=>typeof item==='string'?item:Object.assign({},item)); },
   freshItems(){ return this.cloneItems(this.items).map(item=>item.type==='section' ? {...item,collapsed:true} : item); },
   descriptionFor(item){
     if(!item || item.type==='section') return '';
@@ -4006,8 +4018,7 @@ const XCodeDefaults = Object.freeze({
   },
   isLegacyBuiltIn(items){ return this.legacyBuiltIns.some(legacy=>this.sameItems(items,legacy)); },
   resolveProjectItems(items){
-    if(!Array.isArray(items)||!items.length) return {items:this.freshItems(),migrated:true,reason:'missing'};
-    if(this.isLegacyBuiltIn(items)) return {items:this.freshItems(),migrated:true,reason:'legacy-default'};
+    if(!Array.isArray(items)) return {items:this.freshItems(),migrated:true,reason:'missing'};
     return {items:this.cloneItems(items),migrated:false,reason:'project-custom'};
   }
 });
@@ -4198,6 +4209,7 @@ const XState = {
   activeTalkActionCodeId: XCodeDefaults.activeId,
   talkActionEditMode: false,
   paletteFilters: {active:null,symbol:{labels:[],match:"any",context:false},group:{labels:[],match:"any",context:false}},
+  includeUnrecognizedExportCodes: false,
   talkCodeFilterMode: false,
   talkCodeFilterLabels: [],
   talkCodeFilterMatch: 'any',
@@ -5350,8 +5362,9 @@ const XStatus = {
 const XUndo = {
   maxDepth: 100,
 
-  snapshot(){
+  snapshot(includeCodePalette=false){
     return JSON.stringify({
+      ...(includeCodePalette ? {codeManagement:XTalkActionPalette.projectSnapshot()} : {}),
       rows: XState.rows.map(row=>Object.assign({}, row)),
       activeRowId: XState.activeRowId,
       selectedRowIds: Array.from(XState.selectedRowIds),
@@ -5360,10 +5373,10 @@ const XUndo = {
     });
   },
 
-  push(label){
+  push(label,includeCodePalette=false){
     if(XState.undoRestoring) return;
     try{
-      const snap=this.snapshot();
+      const snap=this.snapshot(includeCodePalette);
       if(XState.undoStack.length && XState.undoStack[XState.undoStack.length-1].snapshot===snap) return;
       XState.undoStack.push({snapshot:snap,label:label||'Edit'});
       if(XState.undoStack.length>this.maxDepth) XState.undoStack.shift();
@@ -5410,6 +5423,7 @@ const XUndo = {
             times: XDom.timesPanel ? XDom.timesPanel.scrollTop : 0,
             transcripts: XDom.transcriptsPanel ? XDom.transcriptsPanel.scrollTop : 0
           };
+      if(data.codeManagement) XTalkActionPalette.restoreProjectState(data.codeManagement,{status:false});
       XTranscript.render();
       if(typeof XTranscript.restoreScroll === 'function') XTranscript.restoreScroll(scroll);
       XSidePane.sync();
@@ -6713,6 +6727,13 @@ const XTranscript = {
     }
 
     return {durationRows,error:''};
+  },
+  refreshLineDurations(){
+    if(!XState.rows.length)return;
+    XSidePane.commitActiveFields({noUndo:true});
+    const scroll=this.captureScroll();XUndo.push('LineDur');
+    const n=this.computeLineDurations();this.render();this.restoreScroll(scroll);XSidePane.sync();XFiles.autosave();XTranscriptPopout.syncSoon();
+    XStatus.set('Computed line durations for '+n+' rows.');
   },
   insertDurationsBetweenSelected(){
     if(!XState.rows.length) return;
@@ -9987,6 +10008,7 @@ const XTalkActionPalette = {
       talkActionCodes:this.serializeItems(XState.talkActionCodes),
       activeTalkActionCodeId:XState.activeTalkActionCodeId||'',
       talkActionEditMode:!!XState.talkActionEditMode,
+      includeUnrecognizedExportCodes:!!XState.includeUnrecognizedExportCodes,
       talkCodeFilterMode:!!XState.talkCodeFilterMode,
       talkCodeFilterLabels:this.filterLabels(),
       talkCodeFilterMatch:XState.talkCodeFilterMatch==='all' ? 'all' : 'any',
@@ -9998,13 +10020,15 @@ const XTalkActionPalette = {
   restoreProjectState(data,options){
     data=data||{};
     options=options||{};
-    const source=Array.isArray(data.talkActionCodes) ? data.talkActionCodes : [];
+    const source=Array.isArray(data.talkActionCodes) ? data.talkActionCodes : null;
     const resolved=XCodeDefaults.resolveProjectItems(source);
     const normalized=this.normalizeCodeSet({
       talkActionCodes:resolved.items,
       activeTalkActionCodeId:resolved.migrated ? XCodeDefaults.activeId : (data.activeTalkActionCodeId||'')
     });
-    XState.talkActionCodes=normalized.codes;
+    XState.talkActionCodes=resolved.items.length ? normalized.codes : [];
+    XState.includeUnrecognizedExportCodes=!!data.includeUnrecognizedExportCodes;
+    XCodeManager.syncExportOption();
     const requestedActive=resolved.migrated ? XCodeDefaults.activeId : normalized.activeId;
     XState.activeTalkActionCodeId=(requestedActive && XState.talkActionCodes.some(item=>item.id===requestedActive))
       ? requestedActive
@@ -10178,6 +10202,7 @@ const XTalkActionPalette = {
 
   bind(){
     this.render();
+    XCodeManager.bind();
     if(XDom.talkCodeEditToggle) XDom.talkCodeEditToggle.onclick=()=>this.toggleEditMode();
     if(XDom.talkCodeFilterToggle) XDom.talkCodeFilterToggle.onclick=()=>this.toggleFilterMode();
     if(XDom.talkCodeFilterAny) XDom.talkCodeFilterAny.onchange=()=>{ XState.talkCodeFilterMatch='any'; XTranscript.render(); this.render(); XFiles.autosave(); if(typeof XTranscriptPopout!=='undefined') XTranscriptPopout.syncSoon({forceRender:true}); };
@@ -10198,13 +10223,119 @@ const XTalkActionPalette = {
   }
 };
 
-// V0.6.204: Codes own their project persistence and legacy-default migration.
+
+/* Manage Codes: inventory and staged label-level reconciliation. */
+const XCodeManager={
+  plans:new Map(), view:'all', dialog:null,
+  paletteLabels(items=XState.talkActionCodes){
+    return new Set(items.filter(i=>!XTalkActionPalette.isSection(i)).map(i=>XTalkActionPalette.codeText(i)).filter(Boolean));
+  },
+  inventory(rows=XState.rows,items=XState.talkActionCodes){
+    const labels=this.paletteLabels(items), counts=new Map(), definitions=new Map();
+    items.filter(i=>!XTalkActionPalette.isSection(i)).forEach(i=>{const c=XTalkActionPalette.codeText(i);definitions.set(c,(definitions.get(c)||0)+1);});
+    rows.forEach(r=>new Set(XTalkActionPalette.splitCodes(r.talkAction)).forEach(c=>counts.set(c,(counts.get(c)||0)+1)));
+    return Array.from(new Set([...labels,...counts.keys()])).sort((a,b)=>a.localeCompare(b)).map(label=>({label,count:counts.get(label)||0,recognized:labels.has(label),definitions:definitions.get(label)||0}));
+  },
+  exportValue(value,include=XState.includeUnrecognizedExportCodes,items=XState.talkActionCodes){
+    if(include) return String(value||'');
+    const labels=this.paletteLabels(items);
+    return XTalkActionPalette.joinCodes(XTalkActionPalette.splitCodes(value).filter(c=>labels.has(c)));
+  },
+  rewrite(value,plans){
+    const codes=XTalkActionPalette.splitCodes(value);
+    if(!codes.some(c=>{const p=plans.get(c);return p&&(p.action==='remove'||p.action==='replace');}))return value;
+    return XTalkActionPalette.joinCodes([...new Set(codes.flatMap(c=>{const p=plans.get(c);return !p||p.action==='keep'?[c]:p.action==='remove'?[]:[p.target];}))]);
+  },
+  syncExportOption(){const e=document.getElementById('exportUnrecognizedCodes');if(e)e.checked=!!XState.includeUnrecognizedExportCodes;},
+  refresh(){
+    if(!XState.talkActionCodes.some(i=>i.id===XState.activeTalkActionCodeId))XState.activeTalkActionCodeId=XState.talkActionCodes[0]?.id||'';
+    const scroll=XTranscript.captureScroll();
+    XTalkActionPalette.render();XTranscript.render();XTranscript.restoreScroll(scroll);XSidePane.sync();
+    XFiles.autosave();XTranscriptPopout.syncSoon({forceRender:true});
+  },
+  show(label){
+    this.dialog.close();
+    XState.talkActionEditMode=false;XState.paletteFilters.active=null;
+    XState.talkCodeFilterMode=true;XState.talkCodeFilterLabels=[label];XState.talkCodeFilterMatch='any';XState.talkCodeFilterContext=false;
+    XSymbols.render();XGroupPalette.render();this.refresh();
+    XStatus.set('Showing transcript units containing Code: '+label+'. Use Clear to restore all lines.');
+  },
+  open(){
+    XSidePane.commitActiveFields({noUndo:true});
+    this.plans=new Map();this.view='all';this.dialog.querySelector('#mcView').value='all';this.render();this.dialog.showModal();
+  },
+  matches(i){return this.view==='all'||(this.view==='recognized'&&i.recognized&&i.count)||(this.view==='unrecognized'&&!i.recognized&&i.count)||(this.view==='unused'&&i.recognized&&!i.count);},
+  getPlan(label){return this.plans.get(label)||{action:'keep',target:'',palette:'keep'};},
+  setPlan(label,patch){this.plans.set(label,{...this.getPlan(label),...patch});this.summary();},
+  summary(){
+    let remove=0,replace=0,add=0,del=0,invalid=0;
+    const labels=this.paletteLabels();
+    this.inventory().forEach(i=>{const p=this.getPlan(i.label);if(p.action==='remove')remove+=i.count;if(p.action==='replace'){replace+=i.count;if(!labels.has(p.target)||p.target===i.label||this.getPlan(p.target).palette==='delete')invalid++;}if(p.palette==='add')add++;if(p.palette==='delete')del+=i.definitions;});
+    this.dialog.querySelector('#mcSummary').textContent=`${remove} line–Code assignments to remove · ${replace} to replace · ${add} labels to add · ${del} palette buttons to delete${invalid?' · Choose valid replacement targets (not deleted from palette)':''}`;
+    this.dialog.querySelector('#mcApply').disabled=!!invalid||!(remove||replace||add||del);
+    return {remove,replace,add,del,invalid};
+  },
+  render(){
+    const inv=this.inventory(),body=this.dialog.querySelector('tbody');body.replaceChildren();
+    this.dialog.querySelector('#mcCounts').textContent=`${inv.length} labels · ${inv.filter(i=>i.recognized&&i.count).length} recognized · ${inv.filter(i=>!i.recognized&&i.count).length} unrecognized · ${inv.filter(i=>i.recognized&&!i.count).length} unused. Counts include all rows, not just the filtered view. Identical labels share assignments.`;
+    const cell=(tr,text)=>{const td=document.createElement('td');if(text!==undefined)td.textContent=text;tr.append(td);return td;};
+    const select=(options,val,change)=>{const el=document.createElement('select');options.forEach(([v,t])=>el.add(new Option(t,v)));el.value=val;el.onchange=()=>change(el.value);return el;};
+    inv.filter(i=>this.matches(i)).forEach(i=>{
+      const tr=document.createElement('tr');body.append(tr);cell(tr,i.label);cell(tr,i.recognized?(i.count?'Recognized':'Unused'):'Unrecognized');cell(tr,String(i.count)).className='mc-count';
+      const show=document.createElement('button');show.type='button';show.textContent='Show';show.disabled=!i.count;show.onclick=()=>{if([...this.plans.values()].some(p=>p.action!=='keep'||p.palette!=='keep')){if(!confirm('Discard pending Manage Codes changes and show this Code?'))return;}this.show(i.label);};cell(tr).append(show);
+      const p=this.getPlan(i.label),opts=[['keep','Keep'],['remove','Remove assignments'],['replace','Replace assignments']];
+      const actions=select(opts,p.action,v=>{this.setPlan(i.label,{action:v});this.render();});actions.disabled=!i.count;actions.setAttribute('aria-label','Assignment action for '+i.label);const a=cell(tr);a.append(actions);
+      if(p.action==='replace') {const t=select([['','Choose replacement'],...inv.filter(j=>j.recognized&&j.label!==i.label).map(j=>[j.label,j.label])],p.target,v=>this.setPlan(i.label,{target:v}));t.setAttribute('aria-label','Replacement for '+i.label);a.append(t);}
+      const pal=select([['keep','Keep'],i.recognized?['delete','Delete button'+(i.definitions>1?'s ('+i.definitions+')':'')]:['add','Add to palette']],p.palette,v=>this.setPlan(i.label,{palette:v}));pal.setAttribute('aria-label','Palette action for '+i.label);cell(tr).append(pal);
+    });
+    this.summary();
+  },
+  apply(){
+    const totals=this.summary();if(totals.invalid||!(totals.remove||totals.replace||totals.add||totals.del))return;
+    if(!confirm(`Apply changes? Remove ${totals.remove} line–Code assignments, replace ${totals.replace}, add ${totals.add} palette labels and delete ${totals.del} palette buttons. One Undo restores the change.`))return;
+    XSidePane.commitActiveFields({noUndo:true});
+    XUndo.push('Manage Codes',!!(totals.add||totals.del));
+    const inv=this.inventory();
+    XState.rows.forEach(r=>{r.talkAction=this.rewrite(r.talkAction,this.plans);});
+    XState.talkActionCodes=XState.talkActionCodes.filter(i=>XTalkActionPalette.isSection(i)||this.getPlan(XTalkActionPalette.codeText(i)).palette!=='delete');
+    const additions=inv.filter(i=>!i.recognized&&this.getPlan(i.label).palette==='add');
+    if(additions.length){XState.talkActionCodes.push({id:XUtils.id(),type:'section',title:'Restored Codes',collapsed:false});additions.forEach(i=>XState.talkActionCodes.push({id:XUtils.id(),label:i.label,description:''}));}
+    // Avoid leaving a filter on a removed/replaced label.
+    XState.talkCodeFilterMode=false;XState.talkCodeFilterLabels=[];
+    XSidePane.sync();this.refresh();this.plans=new Map();this.render();XStatus.set('Code changes applied. Undo restores the previous state.');
+  },
+  restoreDefaults(){
+    if(!confirm('Replace the active palette with the built-in Gravar defaults? All transcript Code assignments will be preserved. Pending changes will be discarded.'))return;
+    XSidePane.commitActiveFields({noUndo:true});XUndo.push('Restore Default Code Palette',true);
+    XState.talkActionCodes=XCodeDefaults.freshItems();XState.activeTalkActionCodeId=XCodeDefaults.activeId;XState.talkActionEditMode=false;XState.talkCodeFilterMode=false;XState.talkCodeFilterLabels=[];
+    this.plans=new Map();this.refresh();this.render();XStatus.set('Default Code palette restored; transcript assignments preserved.');
+  },
+  bind(){
+    if(this.dialog)return;
+    const d=document.createElement('dialog');d.id='manageCodesDialog';d.setAttribute('aria-labelledby','mcTitle');
+    d.innerHTML='<h2 id="mcTitle">Manage Codes</h2><p>Manage all Codes relative to the active palette. Palette changes and transcript assignments are independent.</p><div class="mc-bar"><label>View <select id="mcView"><option value="all">All Codes</option><option value="recognized">Recognized</option><option value="unrecognized">Unrecognized</option><option value="unused">Unused</option></select></label><button id="mcDefault" type="button">Restore Default Palette</button><button id="mcRemoveUnknown" type="button">Mark unrecognized for removal</button><button id="mcReset" type="button">Reset pending changes</button></div><p id="mcCounts"></p><table><thead><tr><th>Code</th><th>Status</th><th>Lines</th><th>View</th><th>Assignments</th><th>Palette</th></tr></thead><tbody></tbody></table><p id="mcSummary" aria-live="polite"></p><div class="mc-bar"><button id="mcApply" type="button">Apply changes</button><button id="mcClose" type="button">Close</button></div><p>Project JSON preserves all Codes. Files → Export → Include unrecognized Codes controls transcript exports.</p>';
+    document.body.append(d);this.dialog=d;
+    const q=id=>d.querySelector('#'+id);
+    q('mcView').onchange=e=>{this.view=e.target.value;this.render();};
+    q('mcDefault').onclick=()=>this.restoreDefaults();
+    q('mcRemoveUnknown').onclick=()=>{this.inventory().filter(i=>!i.recognized&&i.count).forEach(i=>this.plans.set(i.label,{...this.getPlan(i.label),action:'remove'}));this.render();};
+    q('mcReset').onclick=()=>{this.plans=new Map();this.render();};
+    q('mcApply').onclick=()=>this.apply();q('mcClose').onclick=()=>{if([...this.plans.values()].some(p=>p.action!=='keep'||p.palette!=='keep')&&!confirm('Discard pending changes?'))return;d.close();};
+    d.addEventListener('cancel',e=>{if([...this.plans.values()].some(p=>p.action!=='keep'||p.palette!=='keep')&&!confirm('Discard pending changes?'))e.preventDefault();});
+    d.addEventListener('keydown',e=>e.stopPropagation());
+    document.getElementById('manageCodesBtn').onclick=()=>this.open();
+    document.getElementById('exportUnrecognizedCodes').onchange=e=>{XState.includeUnrecognizedExportCodes=e.target.checked;XFiles.autosave();};this.syncExportOption();
+  }
+};
+
+// Codes preserve the saved palette; default restoration is explicit.
 XProjectState.register('codes',{
   save:()=>XTalkActionPalette.projectSnapshot(),
   legacySave:saved=>({
     talkActionCodes:saved.talkActionCodes,
     activeTalkActionCodeId:saved.activeTalkActionCodeId,
     talkActionEditMode:saved.talkActionEditMode,
+    includeUnrecognizedExportCodes:saved.includeUnrecognizedExportCodes,
     talkCodeFilterMode:saved.talkCodeFilterMode,
     talkCodeFilterLabels:saved.talkCodeFilterLabels,
     talkCodeFilterMatch:saved.talkCodeFilterMatch,
@@ -15017,13 +15148,13 @@ const XPaneHelp = {
 
   help(){
     return {
-      files: {title:'Files pane help', preamble:'The Files pane manages project identity, file loading, reusable Code, Symbol and Group sets, imports, exports, diagnostics, and autosave behavior. It is organized into click-selected submenus: Project, Import, Export, Diag, and Auto. Project files still save the active Code, Symbols and Group palettes, but reusable sets can also be imported/exported as independent JSON files. Workspace Setup can create shared Codes-Symbols, FrameClips, VideoClips, and Projects folders.', items:[['Submenu row','Use Project, Import, Export, Diag, and Auto to switch the visible Files controls without leaving the Files pane.'],['Project name','A single persistent Project name field is always visible at the bottom of the Files pane on Project, Import, Export, Diag, and Auto. It sets the base name used for project JSON, autosaves, and export filenames.'],['Project row: Load / Save / Close / Designate / Reconnect / Setup','These controls appear directly below the selected Project tab; there is no second Project accordion/header. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) invokes the same Project Save workflow as the Save button. Load uses project-aware native selection by default in Chrome/Edge, retaining the selected Project JSON file handle as a navigation anchor. Files → Diag → Basic picker: On restores standard file selection if necessary, but cannot provide that handle; manually verify the folder. Turn Basic picker off again to restore project navigation. Later Save, Designate, or Reconnect choosers use that handle to start in the JSON file’s containing directory until the user explicitly authorizes a writable Project folder. Close Project and each new Project Load clear the prior project’s writable folder handle, preventing one project from inheriting another project’s save location. If Chrome has a remembered same-name Project folder, Gravar validates that it actually contains the current Project JSON before reusing it. Reconnect is normally hidden. When a loaded project remembers a Project folder that Gravar cannot currently access, Reconnect appears. Approving it restores folder access and automatically searches that folder for saved V1, V2, and external-audio filenames without clearing waveform calibration. Before Save writes any V1 media, Gravar checks whether the same video is already present in the authorized Project folder; matching media is reused rather than rewritten, keeping ordinary project saves JSON-only whenever possible.'],['Project files','Appears below Codes, Symbols & Groups in Files → Project and is collapsed by default. Click the Project files header to open it. It shows Project JSON, transcript source, V1, V2, and audio with ✓ Loaded/Saved, ± Reference, ✕ Missing/Failed, or — None. Click any pathname to show a wrapped, selectable pathname below the list. Use Path: Last 3 / Path: Full to toggle the display. Full means the fullest path Gravar can know; ordinary web browsers often hide the macOS /Users/... absolute path, so Project-folder-relative or filename-only locations may be shown.'],['Codes, Symbols & Groups','Imports or exports reusable palette JSON files. After Workspace Setup, exports go directly to the Codes-Symbols folder and imports open there when the browser supports it. Project JSON still saves all current palettes automatically.'],['Import Groups / Export Groups','Group JSON contains definitions, IDs, colors, line styles, order and section rollups, not row assignments. Imported definitions replace unused Groups and update matching IDs; assigned Groups missing from the imported palette are kept under Existing project groups with their effective styles. Invalid or duplicate IDs are rejected.'],['Import codes / Export codes','Imports or exports the current Code palette as a reusable JSON file. Gravar asks the user to choose the file or save location each time, so it does not persistently store a code-symbol folder. Existing row-level Code values are not changed by importing a new Code palette.'],['Import symbols / Export symbols','Imports or exports the current Symbols palette as a reusable JSON file. Gravar asks the user to choose the file or save location each time, while each project still saves its own current Symbols palette.'],['Load video / Load V2','Loads local V1/V2 media. The top status bar has independent V1/V2 loading indicators with elapsed time and buffered timeline percentage when known. Ready means playback can begin; the percentage is not cloud download bytes. In Chrome/Edge, project-aware pickers (Basic picker off) start in the loaded Project JSON folder or explicitly authorized Project folder. WAV, TSV, DOTE, ELAN, Append and calibration imports use the same home anchor without changing it. If automatic project media restore fails, use Project → Reconnect first when offered; Gravar will search the approved Project folder for V1, V2, and external audio. Manually reloading the same saved V1 also preserves calibration, while a different V1 resets it. MP4/H.264/AAC remains the safest browser-compatible format.'],['Load TSV / Append project / Load ELAN TSV','Load TSV replaces current transcript rows. Append project adds rows from another Gravar project JSON while preserving row formatting, Code values, Line Notes, and timing precision. Load ELAN TSV transforms ELAN Tier/Speaker/Onset/Offset/Annotation rows into timed transcript rows.'],['Waveform calibration','Files → Import → Waveform calibration opens the same calibration-recovery file chooser as Wave → Waveform calibration → Import. It imports only saved waveform alignment/calibration from an older Gravar project JSON and leaves the current transcript, media assignment, codes, notes, and other project settings unchanged.'],['Export TSV / XLS / RTF / Project Note / Comments / Transcript+Comment / ELAN','Exports transcript, comments, Project Note, spreadsheet-readable, V-CLIP JSON, or ELAN files. TSV is plain text, XLS opens in Excel with rich-text styling and hidden gridlines, RTF preserves formatted text, ELAN creates an .eaf file. V-Clip is now located in the Video tools beside Fr-Clip and saves a start/end-time JSON spec for an external clip maker; after Workspace Setup it saves to VideoClips/[Project], otherwise the first V-Clip export in a session asks for a V-Clip folder used only for V-Clip specs. Project-folder saving is preferred for the other export formats when available.'],['Diagnostics / Stress tests / Clear diag','Runs status checks and non-destructive stress tests. Stress tests exercise core functions and waveform behavior, then report results in the diagnostic panel.'],['Basic picker / Fresh picker / Recovery JSON / Copy file diag','Basic picker restores standard browser file selection for project loads and imports. On an open-picker error it turns on automatically; click the original control again. It is also enabled after a refresh interrupted by a native open; turn it off again to restore project-aware selection. It does not change manual Save. If a native chooser fails, select Fresh picker and retry the desired action. The next picker omits the old anchor and ID. Recovery JSON downloads a separate JSON without copying media or changing the folder. Copy file diag collects recent operation history and browser errors; File report shows it. Finish or cancel any still-pending chooser first.'],['Autosave','Controls autosave interval and how many numbered autosaves to keep before older files move to Old_files. Autosaves use the Project folder when available. After 5 minutes without typing, clicking, or video playback, Gravar performs one final autosave and then pauses until activity resumes.']]},
+      files: {title:'Files pane help', preamble:'The Files pane manages project identity, file loading, reusable Code, Symbol and Group sets, imports, exports, diagnostics, and autosave behavior. It is organized into click-selected submenus: Project, Import, Export, Diag, and Auto. Project files still save the active Code, Symbols and Group palettes, but reusable sets can also be imported/exported as independent JSON files. Workspace Setup can create shared Codes-Symbols, FrameClips, VideoClips, and Projects folders.', items:[['Submenu row','Use Project, Import, Export, Diag, and Auto to switch the visible Files controls without leaving the Files pane.'],['Project name','A single persistent Project name field is always visible at the bottom of the Files pane on Project, Import, Export, Diag, and Auto. It sets the base name used for project JSON, autosaves, and export filenames.'],['Project row: Load / Save / Close / Designate / Reconnect / Setup','These controls appear directly below the selected Project tab; there is no second Project accordion/header. Shift-Command-S on macOS (Shift-Ctrl-S on non-Mac systems) invokes the same Project Save workflow as the Save button. Load uses project-aware native selection by default in Chrome/Edge, retaining the selected Project JSON file handle as a navigation anchor. Files → Diag → Basic picker: On restores standard file selection if necessary, but cannot provide that handle; manually verify the folder. Turn Basic picker off again to restore project navigation. Later Save, Designate, or Reconnect choosers use that handle to start in the JSON file’s containing directory until the user explicitly authorizes a writable Project folder. Close Project and each new Project Load clear the prior project’s writable folder handle, preventing one project from inheriting another project’s save location. If Chrome has a remembered same-name Project folder, Gravar validates that it actually contains the current Project JSON before reusing it. Reconnect is normally hidden. When a loaded project remembers a Project folder that Gravar cannot currently access, Reconnect appears. Approving it restores folder access and automatically searches that folder for saved V1, V2, and external-audio filenames without clearing waveform calibration. Before Save writes any V1 media, Gravar checks whether the same video is already present in the authorized Project folder; matching media is reused rather than rewritten, keeping ordinary project saves JSON-only whenever possible.'],['Project files','Appears below Codes, Symbols & Groups in Files → Project and is collapsed by default. Click the Project files header to open it. It shows Project JSON, transcript source, V1, V2, and audio with ✓ Loaded/Saved, ± Reference, ✕ Missing/Failed, or — None. Click any pathname to show a wrapped, selectable pathname below the list. Use Path: Last 3 / Path: Full to toggle the display. Full means the fullest path Gravar can know; ordinary web browsers often hide the macOS /Users/... absolute path, so Project-folder-relative or filename-only locations may be shown.'],['Codes, Symbols & Groups','Imports or exports reusable palette JSON files. After Workspace Setup, exports go directly to the Codes-Symbols folder and imports open there when the browser supports it. Project JSON still saves all current palettes automatically.'],['Import Groups / Export Groups','Group JSON contains definitions, IDs, colors, line styles, order and section rollups, not row assignments. Imported definitions replace unused Groups and update matching IDs; assigned Groups missing from the imported palette are kept under Existing project groups with their effective styles. Invalid or duplicate IDs are rejected.'],['Import codes / Export codes','Imports or exports the current Code palette as a reusable JSON file. Gravar asks the user to choose the file or save location each time, so it does not persistently store a code-symbol folder. Existing row-level Code values are not changed by importing a new Code palette.'],['Import symbols / Export symbols','Imports or exports the current Symbols palette as a reusable JSON file. Gravar asks the user to choose the file or save location each time, while each project still saves its own current Symbols palette.'],['Load video / Load V2','Loads local V1/V2 media. The top status bar has independent V1/V2 loading indicators with elapsed time and buffered timeline percentage when known. Ready means playback can begin; the percentage is not cloud download bytes. In Chrome/Edge, project-aware pickers (Basic picker off) start in the loaded Project JSON folder or explicitly authorized Project folder. WAV, TSV, DOTE, ELAN, Append and calibration imports use the same home anchor without changing it. If automatic project media restore fails, use Project → Reconnect first when offered; Gravar will search the approved Project folder for V1, V2, and external audio. Manually reloading the same saved V1 also preserves calibration, while a different V1 resets it. MP4/H.264/AAC remains the safest browser-compatible format.'],['Load TSV / Append project / Load ELAN TSV','Load TSV replaces current transcript rows. Append project adds rows from another Gravar project JSON while preserving row formatting, Code values, Line Notes, and timing precision. Load ELAN TSV transforms ELAN Tier/Speaker/Onset/Offset/Annotation rows into timed transcript rows.'],['Waveform calibration','Files → Import → Waveform calibration opens the same calibration-recovery file chooser as Wave → Waveform calibration → Import. It imports only saved waveform alignment/calibration from an older Gravar project JSON and leaves the current transcript, media assignment, codes, notes, and other project settings unchanged.'],['Export TSV / XLS / RTF / Project Note / Comments / Transcript+Comment / ELAN','Exports transcript, comments, Project Note, spreadsheet-readable, V-CLIP JSON, or ELAN files. Transcript exports include recognized Codes by default; check Include unrecognized Codes to export every stored Code. Project JSON always preserves all Codes. TSV is plain text, XLS opens in Excel with rich-text styling and hidden gridlines, RTF preserves formatted text, ELAN creates an .eaf file. V-Clip is now located in the Video tools beside Fr-Clip and saves a start/end-time JSON spec for an external clip maker; after Workspace Setup it saves to VideoClips/[Project], otherwise the first V-Clip export in a session asks for a V-Clip folder used only for V-Clip specs. Project-folder saving is preferred for the other export formats when available.'],['Diagnostics / Stress tests / Clear diag','Runs status checks and non-destructive stress tests. Stress tests exercise core functions and waveform behavior, then report results in the diagnostic panel.'],['Basic picker / Fresh picker / Recovery JSON / Copy file diag','Basic picker restores standard browser file selection for project loads and imports. On an open-picker error it turns on automatically; click the original control again. It is also enabled after a refresh interrupted by a native open; turn it off again to restore project-aware selection. It does not change manual Save. If a native chooser fails, select Fresh picker and retry the desired action. The next picker omits the old anchor and ID. Recovery JSON downloads a separate JSON without copying media or changing the folder. Copy file diag collects recent operation history and browser errors; File report shows it. Finish or cancel any still-pending chooser first.'],['Autosave','Controls autosave interval and how many numbered autosaves to keep before older files move to Old_files. Autosaves use the Project folder when available. After 5 minutes without typing, clicking, or video playback, Gravar performs one final autosave and then pauses until activity resumes.']]},
       wave: {title:'Wave pane help', preamble:'The Wave pane controls waveform visibility, fixed time-frame display, temporary waveform nudging, saved calibration, and waveform drag interval tools. The calibration system has three separate layers: a temporary Wave± nudge, a saved absolute offset, and saved calibration points for drift. Drag interval tools help measure time spans or create transcript rows; calibration tools change the displayed waveform mapping only and do not alter the video or audio file.', items:[['Choose a usable view first','Set Frame to 10 sec or 5 sec for most calibration work. Use 2 sec when you need very fine alignment around a sharp sound. Use Whole video only for orientation.'],['Find clear alignment events','Use sharp acoustic landmarks: word onsets, loud syllables, taps, claps, clicks, or abrupt noises. Avoid long vowels, background noise, or ambiguous speech edges.'],['Amp− / Amp+','Adjust visual waveform height so peaks are readable. This changes display amplitude only.'],['Frame selector','Choose Whole video, 1 min, 30 sec, 10 sec, 5 sec, or 2 sec. Fixed frames show that amount of time around the current video time.'],['Vspeed selector','Choose the repeat speed for held frame-step buttons. This replaces the old persistent Vspeed transport button and uses the same frame-rate choices.'],['Waveform click','Seeks within the visible waveform frame. In Whole video mode the click maps across the full duration; in fixed-frame modes it maps within the visible time window.'],['Plain waveform drag','Scrubs the video at the current Vspeed pace while measuring a waveform interval, shows the duration on a compact bar just above the bottom scrub area, and copies the duration in seconds to the clipboard on release.'],['Command/Ctrl waveform drag','Scrubs the video at the current Vspeed pace while dragging and creates a new transcript row from the dragged waveform interval. The new row receives Start, End, and Duration and is placed chronologically by Start time.']], sections:[{title:'Procedure 1: Temporary local nudge without saving calibration', items:[['Purpose','Use this when you only need to inspect or code one local section and do not want to change the saved calibration model.'],['Step 1','Move to the location you want to inspect and choose a short frame such as 10 sec, 5 sec, or 2 sec.'],['Step 2','Use Wave− or Wave+ until the waveform peak visually lines up with the sound you hear. Each click moves the displayed waveform by 0.1 sec.'],['Step 3','Code or inspect that section. Do not click Abs or Pt.'],['Step 4','Click 0 when you want to remove only this temporary nudge. Saved absolute offset and saved calibration points are not changed.']]},{title:'Procedure 2: Set an absolute beginning offset', items:[['Purpose','Use this when the waveform is already early or late near the beginning of the file. This creates a constant baseline correction that applies throughout the recording.'],['Step 1','Go near the beginning of the recording, preferably within the first 10 to 30 seconds.'],['Step 2','Choose a short waveform frame, usually 10 sec or 5 sec.'],['Step 3','Find a clear acoustic landmark.'],['Step 4','Use Wave− or Wave+ until the waveform and sound align at that beginning location.'],['Step 5','Click Abs. Gravar saves the current temporary nudge as the absolute offset and resets the temporary Wave± nudge to 0.0 sec.'],['Rule','Use Abs for the beginning/global sync problem. Do not use Abs repeatedly across the video; later changes should be saved with Pt.']]},{title:'Procedure 3: Add a single drift point', items:[['Purpose','Use this when the beginning is aligned but the waveform becomes increasingly early or late later in the video.'],['Step 1','After setting Abs if needed, move to a later point where drift is visible, such as 5, 10, or 15 minutes.'],['Step 2','Choose a short frame such as 10 sec, 5 sec, or 2 sec and find a clear sound event.'],['Step 3','Use Wave− or Wave+ until the waveform aligns at that later location.'],['Step 4','Click Pt. Gravar saves a calibration point at the current video time using the current temporary nudge as the remaining local correction, then resets the temporary nudge to 0.0 sec.'],['Result','With one saved point, the residual drift correction grows toward that point rather than applying the same shift everywhere. Saved Point corrections are cumulative and are not limited by the temporary ±4-second Wave± nudge range.']]},{title:'Procedure 4: Build nonlinear multipoint calibration', items:[['Purpose','Use this when drift is not a single straight line across the recording. Multiple Pt values create piecewise interpolation between saved points.'],['Step 1','Set the beginning absolute offset first with Abs if the beginning is out of sync.'],['Step 2','Move to the first later problem area, align with Wave− or Wave+, then click Pt.'],['Step 3','Move farther ahead, align again with Wave− or Wave+, then click Pt.'],['Step 4','Repeat at each area where the waveform and sound diverge. Useful checkpoints for a 19-minute video are about 5:00, 10:00, 15:00, and 18:00.'],['Result','Gravar interpolates between saved points. If the correction changes direction or rate across the file, the waveform mapping can bend rather than follow one linear slope.'],['Tip','Points can be added in any order; Gravar sorts them by time internally. On long recordings, saved corrections may accumulate beyond ±4 seconds even though each temporary Wave± adjustment is limited to ±4 seconds.']]},{title:'Procedure 5: Check the calibration after setting points', items:[['Step 1','Reset the temporary Wave± nudge to 0.0 sec with the 0 button.'],['Step 2','Check several places between your saved points, not just at the points themselves.'],['Step 3','If the waveform is good at saved points but off between them, add another Pt between the two problem areas.'],['Step 4','If the whole file is consistently shifted by the same amount after calibration, adjust near the beginning and save a new Abs.'],['Step 5','If only one local area is off, add or update a Pt at that local time.']]},{title:'Procedure 6: Clear and restart calibration', items:[['Temporary reset','Click 0 to clear only the temporary Wave± nudge. This does not erase saved Abs or Pt calibration.'],['Undo last Point','Click Undo to reverse only the most recent Pt command. Gravar restores the prior saved point set and the temporary Wave± nudge used for that Point.'],['Full saved calibration reset','Click Clear to clear the saved absolute offset and all saved calibration points. The temporary Wave± nudge is left independent.'],['Recommended restart','After Clr, set the beginning sync with Abs, then add Pt values only where later drift is visible.']]}]},
       video: {title:'Video pane help', preamble:'The Video pane contains tools for main-window video display and the synchronized Video pop-out. The pop-out can optionally attach compact transport controls and a longer waveform so the analyst can keep video, waveform, and playback control in one visual field.', items:[['Fr-Clip','Opens a V1 / V2 / Both menu. V1 or V2 captures that video frame as a PNG; Both captures V1 and V2 together. After Workspace Setup, PNGs save to FrameClips/[Project] and add a clickable link in Project Note; otherwise Gravar uses the Project folder or download fallback.'],['V-Clip','Exports a JSON clip specification for the selected transcript interval or active row. The spec includes start/end times plus FFmpeg-ready crop, scale, brightness, contrast, color, and RGB filter recipes for reproducing the current zoomed/panned display. After Workspace Setup, specs save to VideoClips/[Project]; otherwise the first V-Clip export in a session asks for a V-Clip folder used only for V-Clip specs.'],['Video loading status','The top status bar tracks V1 and V2 opening, loading, buffering, ready and failed states independently. Elapsed time appears while waiting; percentage means buffered timeline coverage, not downloaded bytes.'],['V1 visible / V2 visible','Shows or hides V1 or V2 in the main video pane without unloading media or changing playback, timing, waveform, or pop-out behavior.'],['Video Pop','Toggles the synchronized Video pop-out on and off. The pop-out is muted; audio and timing remain controlled by the main app.'],['Stack','Stacks V1 above V2 in both the main video pane and the Video pop-out. Uncheck it for side-by-side display in both places.'],['Controls','Attaches compact transport controls and a longer waveform to the Video pop-out. Transport/timing controls sit to the left of the waveform; compact unlabeled Video/Display/Waveform control rows sit to the right and send the same commands to the main app. The pop-out no longer has its own Controls button; turn attached controls off/on from the main Video pane.'],['Direct video gestures','Command/Ctrl-drag on a video zooms, plain drag pans after zooming, Command/Ctrl-Option/Alt-drag scrubs, and double-click resets zoom/pan.'],['Pop-out shortcuts','In the Video pop-out, F toggles fullscreen, Shift-Space plays/pauses, Command/Ctrl-Left/Right moves by 0.1 sec, and Command/Ctrl-Shift-Left/Right jumps by 1 sec.']]},
       ca: {title:'CA pane help', preamble:'The CA pane contains Conversation Analysis controls for parent/child tiers and copied transcript style buttons.', items:[['Child tiers','When Child tiers is checked, rows whose Transcript text begins with (( are child tiers under the nearest prior parent tier, rows beginning with a single ( are parent tiers, and italic Speaker rows can also be child tiers. When Child tiers is off, parentheses are ordinary transcript text and rows retain their own timecodes.'],['Force PT timecodes','When checked, child tiers under a parent tier are forced to use that parent tier’s Start/Stop/Dur values, including child tiers marked with double parentheses. When unchecked, child tiers retain their own Start/Stop/Dur values; merely becoming a child tier does not replace their timing.'],['Style buttons','B, I, color, and Clear use the same rich-text formatting functions as the Transcript pane.']]},
       transcript: {title:'Transcript pane help', preamble:'The Transcript pane contains rich-text formatting, transcript display controls, transcript pop-out controls, and find/replace.', items:[['sort-Start checkbox','Under Find & Replace, check to continuously order parent/transcript and Comment rows by Start time. Timing edits are sorted on commit (Enter or leaving Start); child tiers stay with their parent, equal times retain their order, and blank/invalid starts go last. Uncheck for manual ordering. This project setting is mirrored in the transcript pop-out.'],['Sort child tiers within parent','With sort-Start on, check to order siblings by their own Start time within each parent block. Off (default) retains existing sibling order; unchecking does not undo an earlier sort. Equal times stay stable and untimed siblings go last within the block. No timing values change. Saved with the project and mirrored in the transcript pop-out.'],['B / I / color buttons','Apply bold, italic, or selected color to the active rich-text field. Speaker-field italic/color styling is also inherited by the associated transcript line. Command/Ctrl-\ opens an inline Line Note popdown for the active transcript row; Command/Ctrl-Option/Alt-\ opens the Project Note popdown; Esc closes either popdown and writes changes back to the matching note panel.'],['Child tiers','Parentheses-based tier tagging applies only when Child tiers is checked: (( begins a child tier, a single ( begins a parent tier, and italic Speaker rows can also be child tiers. When Child tiers is off, parenthesized transcript text is treated as an ordinary full transcript line with its own timecodes. Child tiers retain their own Start/Stop/Duration unless Force PT timecodes is checked; Force PT applies equally to italic-Speaker and double-parentheses child tiers.'],['Clear','Removes rich-text formatting from the selected text in the active field.'],['Find / Replace','Choose Speaker or Transcript, enter literal Find text and optional replacement text, then use Find, Replace, or Replace all. Replace all is undoable with Command/Ctrl-Z.'],['Start/End shortcuts','Command-click / Ctrl-click a Start or End field seeks to that field time; Command-Option-click / Ctrl-Alt-click inserts the current time. Command-[ / Ctrl-[ sets Start; Command-] / Ctrl-] sets End for the active row.'],['Playback and line shortcuts','Option-Return on Mac splits the focused transcript line at the text cursor into a new row below. Command-click / Ctrl-click in a transcript text row plays that row or the selected row range once. Command-Option-click / Ctrl-Alt-click repeats that row or the selected row range until Escape or Shift-Space.'],['Follow coordination','When Follow is on, the active row and Code buttons coordinate with the current followed transcript row.']]},
-      workspace: {title:'Persistent workspace controls help', preamble:'The persistent workspace controls remain visible below the left pane regardless of which pane is open. They support timing, line management, Follow, frame stepping, playback, and rapid movement through the video.', items:[['Time display','Shows current time and total duration. Click the display to copy the current time.'],['Dur','Refreshes all non-Comment line durations from End minus Start. Select two or more contiguous transcript rows to also insert pause-duration rows between them. Both actions share one Undo. Invalid gap selections refresh durations without inserting rows.'],['Follow','Highlights the current row during playback, keeps the primary followed row visible, and coordinates Code state with the followed line.'],['+line / +above / +below / del / Merge','Add, delete, or merge transcript rows. Shift-click rows to select a range before Merge or Dur.'],['[ and ]','Set Start and End from the current video time. Shortcuts: Command-[ / Ctrl-[ and Command-] / Ctrl-].'],['Transport row','Use −1s, frame back, Play, frame forward, and +1s for movement and playback. Command/Ctrl-Left/Right scrubs by 0.10 sec; Command-Shift/Ctrl-Shift-Left/Right jumps by 1.0 sec. Shift-Space toggles play/pause.'],['Playback','Command/Ctrl-click the Play button toggles play/pause; Command/Ctrl-Option/Alt-click starts playback from the focused row Start time; double-click Play resets playback speed to 100%.']], sections:[{title:'Transcript row fields', items:[['Start','The onset time for the row. The visible field rounds to tenths for readability, while internal/exported timing preserves millisecond precision. Command/Ctrl-click a Start field to seek the video to that Start time. Command-Option/Ctrl-Alt-click inserts the current video time into Start. Command-[ / Ctrl-[ also sets Start for the active row.'],['End / Stop','The offset time for the row. Command/Ctrl-click an End field to seek the video to that End time. Command-Option/Ctrl-Alt-click inserts the current video time into End. Command-] / Ctrl-] also sets End for the active row.'],['Dur','A computed display of End minus Start. Command/Ctrl-click a Dur field to insert that row duration. Click Dur to compute or refresh row durations for all rows; exported durations preserve millisecond precision.'],['Speaker','The speaker or participant ID for the row. Speaker fields are right-justified, capped to seven visible characters, and inset by one character; italic or color formatting on the Speaker field is inherited by that row’s transcript text. Command/Ctrl-click a Speaker field to open the Speaker color menu.'],['Transcript','The main utterance/action text for the row. It supports rich text, symbol insertion, row segment playback, and coding shortcuts. Command/Ctrl-click plays this row or the selected row range once. Command/Ctrl-Option/Alt-click repeats this row or the selected row range until Escape or Shift-Space.']]}]},
-      talkaction: {title:'Code pane help', preamble:'The Code pane assigns row-level analytic codes to the active transcript line. It is designed for rapid coding during playback, Follow, or segment-review workflows.', items:[['Code buttons','Click a code to toggle it on or off for the active transcript row. Selected codes are highlighted and stored in the row-level Code field. Uncoded transcript rows show an open-circle (○) Code hotspot at the right edge; Command-Option/Ctrl-Alt-click it to add the first Code. On existing Code icons, plain click shows the Code name, Command/Ctrl-click replaces or deletes the clicked Code, and Command/Ctrl-Option/Alt-click adds another Code from the palette.'],['Follow coordination','When Follow is on, the active row can shift with the currently followed transcript line, so the highlighted Code buttons reflect that line.'],['Transcript playback','Command-click / Ctrl-click a row plays the active row or selected row range once. Command-Option-click / Ctrl-Alt-click repeats the active row or selected row range until Escape or Shift-Space.'],['Section headers','Outside edit mode, click any section header to hide or show only the Code buttons belonging to that section. The triangle shows whether the section is expanded or collapsed. Built-in sections start collapsed; saved project and reusable Code-set states are restored.'],['Code definitions','Option/Alt-hover over a Code button to read its definition. In edit mode, change the definition in the field beneath each Code. Definitions travel with Project and shared Code JSON.'],['Edit pencil','Toggle code-edit mode. Edit mode temporarily reveals all Code buttons so you can add codes before/after the selected code, add section dividers, delete items, and drag-reorder the palette.'],['Import/export codes','Use Files → Project to import or export reusable Code sets without changing existing row-level codes.']]},
+      workspace: {title:'Persistent workspace controls help', preamble:'The persistent workspace controls remain visible below the left pane regardless of which pane is open. They support timing, line management, Follow, frame stepping, playback, and rapid movement through the video.', items:[['Time display','Shows current time and total duration. Click the display to copy the current time.'],['LineDur','Refreshes all line durations only, without inserting pause rows; one Undo restores previous durations.'],['Dur','Refreshes all non-Comment line durations from End minus Start. Select two or more contiguous transcript rows to also insert pause-duration rows between them. Both actions share one Undo. Invalid gap selections refresh durations without inserting rows.'],['Follow','Highlights the current row during playback, keeps the primary followed row visible, and coordinates Code state with the followed line.'],['+line / +above / +below / del / Merge','Add, delete, or merge transcript rows. Shift-click rows to select a range before Merge or Dur.'],['[ and ]','Set Start and End from the current video time. Shortcuts: Command-[ / Ctrl-[ and Command-] / Ctrl-].'],['Transport row','Use −1s, frame back, Play, frame forward, and +1s for movement and playback. Command/Ctrl-Left/Right scrubs by 0.10 sec; Command-Shift/Ctrl-Shift-Left/Right jumps by 1.0 sec. Shift-Space toggles play/pause.'],['Playback','Command/Ctrl-click the Play button toggles play/pause; Command/Ctrl-Option/Alt-click starts playback from the focused row Start time; double-click Play resets playback speed to 100%.']], sections:[{title:'Transcript row fields', items:[['Start','The onset time for the row. The visible field rounds to tenths for readability, while internal/exported timing preserves millisecond precision. Command/Ctrl-click a Start field to seek the video to that Start time. Command-Option/Ctrl-Alt-click inserts the current video time into Start. Command-[ / Ctrl-[ also sets Start for the active row.'],['End / Stop','The offset time for the row. Command/Ctrl-click an End field to seek the video to that End time. Command-Option/Ctrl-Alt-click inserts the current video time into End. Command-] / Ctrl-] also sets End for the active row.'],['Dur','A computed display of End minus Start. Command/Ctrl-click a Dur field to insert that row duration. Click Dur to compute or refresh row durations for all rows; exported durations preserve millisecond precision.'],['Speaker','The speaker or participant ID for the row. Speaker fields are right-justified, capped to seven visible characters, and inset by one character; italic or color formatting on the Speaker field is inherited by that row’s transcript text. Command/Ctrl-click a Speaker field to open the Speaker color menu.'],['Transcript','The main utterance/action text for the row. It supports rich text, symbol insertion, row segment playback, and coding shortcuts. Command/Ctrl-click plays this row or the selected row range once. Command/Ctrl-Option/Alt-click repeats this row or the selected row range until Escape or Shift-Space.']]}]},
+      talkaction: {title:'Code pane help', preamble:'The Code pane assigns row-level analytic codes to the active transcript line. It is designed for rapid coding during playback, Follow, or segment-review workflows.', items:[['Manage Codes','Inventory all labels relative to the active palette; show lines, stage bulk replacement or removal, add missing labels or delete palette buttons independently. Apply confirms changes and supports Undo. Restore Default Palette is optional. Project JSON preserves all codes; Files → Export includes recognized codes only unless Include unrecognized Codes is checked.'],['Code buttons','Click a code to toggle it on or off for the active transcript row. Selected codes are highlighted and stored in the row-level Code field. Uncoded transcript rows show an open-circle (○) Code hotspot at the right edge; Command-Option/Ctrl-Alt-click it to add the first Code. On existing Code icons, plain click shows the Code name, Command/Ctrl-click replaces or deletes the clicked Code, and Command/Ctrl-Option/Alt-click adds another Code from the palette.'],['Follow coordination','When Follow is on, the active row can shift with the currently followed transcript line, so the highlighted Code buttons reflect that line.'],['Transcript playback','Command-click / Ctrl-click a row plays the active row or selected row range once. Command-Option-click / Ctrl-Alt-click repeats the active row or selected row range until Escape or Shift-Space.'],['Section headers','Outside edit mode, click any section header to hide or show only the Code buttons belonging to that section. The triangle shows whether the section is expanded or collapsed. Built-in sections start collapsed; saved project and reusable Code-set states are restored.'],['Code definitions','Option/Alt-hover over a Code button to read its definition. In edit mode, change the definition in the field beneath each Code. Definitions travel with Project and shared Code JSON.'],['Edit pencil','Toggle code-edit mode. Edit mode temporarily reveals all Code buttons so you can add codes before/after the selected code, add section dividers, delete items, and drag-reorder the palette.'],['Import/export codes','Use Files → Project to import or export reusable Code sets without changing existing row-level codes.']]},
       notes: {title:'Line Note pane help', preamble:'The Line Note pane stores line-level analytic comments for the active transcript row. Command/Ctrl-/ opens the active line note in a popdown below the transcript row. Line Notes can use rich-text formatting for project save and RTF export, but they are not exported in TSV or ELAN.', items:[['Editing comments','Click in the Line Note area and type. The comment belongs to the currently active transcript row.'],['Rich-text formatting','Use the Transcript pane formatting tools for bold, italic, color, and clear formatting while the Line Note field is active.'],['Autosave/project save','Line Note formatting is preserved in autosave and project JSON.'],['RTF export','Transcript RTF export preserves Line Note formatting. TSV and ELAN exports omit Line Notes.'],['Follow caution','If Follow is on during playback, the active row may change. Pause or use segment hold when writing detailed comments for a specific row.']]},
       log: {title:'Project Note pane help', preamble:'The Project Note pane is a project-level rich-text notebook. It is not tied to a transcript line and is not included in TSV or ELAN exports. Command/Ctrl-Option/Alt-\ opens the same Project Note in a larger red-highlighted popdown below the active transcript row; the prior Command/Ctrl-Shift-\ shortcut is also accepted. Esc closes it and writes the content back to this pane.', items:[['Editing the Project Note','Click in the Project Note area and type general session notes, project decisions, calibration observations, or analytic memos.'],['Fr-Clip links','Fr-Clip captures add a clickable project-file link to the Project Note. Clicking the link asks Gravar to open that saved frame from the current Project folder.'],['Rich-text formatting','Use the Transcript pane formatting tools for bold, italic, color, and clear formatting while the Project Note field is active.'],['Project save/autosave','The Project Note is preserved in Gravar project JSON and autosaves.'],['Export Project Note','Use Files → Export Project Note to save the Project Note as a separate RTF file.'],['Not row-linked','Changing the active transcript row does not change the Project Note content.']]},
       popouts: {title:'Pop pane help', preamble:'The Pop pane gathers detached-window controls in one place so Video and Transcript panes can stay focused on their own editing/display tools.', items:[['Video Pop','Toggle the muted synchronized video pop-out window on/off. When Load V2 is active, the pop-out can show videos side by side or stacked V1 above V2. The bottom strip shows current time, progress, and duration.'],['Text Pop / Front / Close','Open, bring forward, or close the editable transcript pop-out window.'],['Main-window placeholder','When the video pop-out is open, the main video area shows a lightweight placeholder to reduce rendering pressure.'],['Shortcuts and web tips','The video pop-out supports Command-Option-C/Ctrl-Alt-C (Add comment), Shift-Space, Command/Ctrl arrow scrubbing, Command/Ctrl-Shift arrow jumps, fullscreen with F, and Option + hover web tips (Alt + hover on non-Mac systems) on V1, V2, controls, the stage, and the running-time strip.']],},
@@ -16044,6 +16175,7 @@ const XFiles = {
     XState.showUtteranceCountField=true;
     XState.showSpeakerField=true;
     XState.paletteFilters=XPaletteFilters.defaults();
+    XState.includeUnrecognizedExportCodes=false; XCodeManager.syncExportOption();
     XState.talkCodeFilterMode=false;
     XState.talkCodeFilterLabels=[];
     XState.talkCodeFilterMatch='any';
@@ -16086,7 +16218,7 @@ const XFiles = {
     const projectModules=XProjectState.captureBundle();
     return {
       appVersion:'Gravar_v'+XBuild.version+'_standalone_web',
-      projectFormatFeatures:{richLineNoteHtml:true, notesFormattingExport:'rtf-only', projectLogHtml:true, parentChildTierTags:true, legacyChildLineTags:true, transcriptParenthesesChildTiers:true, caDrawingTools:true, drawingSpecsInVClip:true, modularStateAdapters:true, messageBus:true, defaultCodeMigration:true},
+      projectFormatFeatures:{richLineNoteHtml:true, notesFormattingExport:'rtf-only', projectLogHtml:true, parentChildTierTags:true, legacyChildLineTags:true, transcriptParenthesesChildTiers:true, caDrawingTools:true, drawingSpecsInVClip:true, modularStateAdapters:true, messageBus:true, defaultCodeMigration:false,codeManagement:true},
       moduleState:projectModules.moduleState,
       ...projectModules.legacy,
       projectName:XState.projectName || '',
@@ -17535,7 +17667,7 @@ const XFiles = {
   async exportCsv(){
     if(typeof XSidePane !== 'undefined') XSidePane.commitActiveFields({noUndo:true});
     const h=['start','end','duration','speaker','transcript','talkAction'];
-    const body=XState.rows.map(r=>h.map(k=>XUtils.csv(XUtils.exportPlainText(r[k]))).join(','));
+    const body=XState.rows.map(r=>h.map(k=>XUtils.csv(XUtils.exportPlainText(k==='talkAction'?XCodeManager.exportValue(r[k]):r[k]))).join(','));
     const csv=[h.join(',')].concat(body).join('\n');
     await this.saveExportFile(this.projectBaseName()+'.csv', csv, 'text/csv;charset=utf-8', 'CSV export', {promptIfMissing:true});
   },
@@ -17612,7 +17744,7 @@ const XFiles = {
       {value:roundDurationTenths(row.duration), rich:false},
       {value:row.speaker||'', rich:true},
       {value:row.transcript||'', rich:true},
-      {value:row.talkAction||'', rich:false},
+      {value:XCodeManager.exportValue(row.talkAction), rich:false},
       {value:row.notes||'', rich:true}
     ]);
 
@@ -17684,7 +17816,7 @@ const XFiles = {
   async saveTsv(){
     if(typeof XSidePane !== 'undefined') XSidePane.commitActiveFields({noUndo:true});
     const h=['start','end','duration','speaker','transcript','talkAction','notes'];
-    const body=XState.rows.map(r=>h.map(k=>XUtils.tsv(XUtils.exportPlainText(r[k]))).join('\t'));
+    const body=XState.rows.map(r=>h.map(k=>XUtils.tsv(XUtils.exportPlainText(k==='talkAction'?XCodeManager.exportValue(r[k]):r[k]))).join('\t'));
     const tsv=[h.join('\t')].concat(body).join('\n');
     await this.saveExportFile(this.projectBaseName()+'.tsv', tsv, 'text/tab-separated-values;charset=utf-8', 'TSV export', {promptIfMissing:true});
   },
@@ -17710,7 +17842,7 @@ const XFiles = {
       XUtils.exportPlainText(row.speaker||'Comment'),
       XUtils.exportPlainText(row.notes||''),
       XUtils.exportPlainText(row.transcript||''),
-      XUtils.exportPlainText(row.talkAction||'')
+      XUtils.exportPlainText(XCodeManager.exportValue(row.talkAction))
     ].map(value=>XUtils.tsv(value)).join('\t'));
     const tsv=[h.join('\t')].concat(body).join('\n');
     await this.saveExportFile(this.projectBaseName()+'-comments.tsv', tsv, 'text/tab-separated-values;charset=utf-8', 'Comments TSV export', {promptIfMissing:true});
@@ -17731,7 +17863,7 @@ const XFiles = {
         isComment ? '' : XUtils.exportPlainText(row.duration||''),
         XUtils.exportPlainText(row.speaker || (isComment ? 'Cmt' : '')),
         XUtils.exportPlainText(row.transcript||''),
-        isComment ? '' : XUtils.exportPlainText(row.talkAction||''),
+        isComment ? '' : XUtils.exportPlainText(XCodeManager.exportValue(row.talkAction)),
         XUtils.exportPlainText(row.notes||'')
       ].map(value=>XUtils.tsv(value)).join('\t');
     });
@@ -18054,7 +18186,7 @@ const XFiles = {
       duration:row.duration||'',
       speaker:XUtils.exportPlainText(row.speaker||''),
       transcript:XUtils.exportPlainText(row.transcript||''),
-      code:XUtils.exportPlainText(row.talkAction||''),
+      code:XUtils.exportPlainText(XCodeManager.exportValue(row.talkAction)),
       lineNote:XUtils.exportPlainText(row.notes||'')
     }));
 
@@ -18245,7 +18377,7 @@ const XFiles = {
     if(typeof XSidePane !== 'undefined') XSidePane.commitActiveFields({noUndo:true});
     const h=['Tier','Speaker','Onset','Offset','Annotation'];
     const body=XState.rows.map(row=>{
-      const tier=XUtils.exportPlainText(row.talkAction||'').trim() || 'Transcript';
+      const tier=XUtils.exportPlainText(XCodeManager.exportValue(row.talkAction)).trim() || 'Transcript';
       const speaker=XUtils.exportPlainText(row.speaker||'').trim();
       const onset=row.start ? XUtils.parseTime(row.start).toFixed(3) : '';
       const offset=row.end ? XUtils.parseTime(row.end).toFixed(3) : '';
@@ -18284,7 +18416,7 @@ const XFiles = {
       return rowPrefix+cells+'\\row\n';
     };
 
-    const body=XState.rows.map(r=>makeRow(h.map(k=>r[k]||''),false)).join('');
+    const body=XState.rows.map(r=>makeRow(h.map(k=>k==='talkAction'?XCodeManager.exportValue(r[k]):r[k]||''),false)).join('');
     const rtf='{\\rtf1\\ansi\\deff0\\paperw15840\\paperh12240\\margl720\\margr720\\margt720\\margb720{\\fonttbl{\\f0 Arial;}}'+
       XUtils.rtfColorTableHeader()+
       '\\fs22 '+
@@ -19342,7 +19474,7 @@ const XFiles = {
 
         tiers.get(speakerTier).transcript.push(transcriptXml);
 
-        const actionText=this.cleanCodeForElan(row.talkAction);
+        const actionText=this.cleanCodeForElan(XCodeManager.exportValue(row.talkAction));
         if(actionText){
           const actionId='a'+(annotationCounter++);
           const actionXml=
@@ -20021,6 +20153,7 @@ video.scrubbing{cursor:ew-resize}
   <div class="pop-control-panel" title="Attached main-app controls. Buttons send the same commands to the main Gravar app.">
     <div class="pop-control-row top-row" title="Transcript timing and line-management controls.">
       <button id="popDur" title="Dur: refresh all line durations (End minus Start); also insert pause rows between selected contiguous transcript lines">Dur</button>
+      <button id="popLineDur" title="LineDur: refresh line durations only">LineDur</button>
       <button id="popFollow" title="Highlight the transcript row at the current video time">Follow</button>
       <button id="popDelete" title="Delete the active transcript row: Command/Ctrl-Delete or Command/Ctrl-Backspace">Delete</button>
     </div>
@@ -20606,6 +20739,7 @@ function wireAttachedControl(button,command,extra){
 }
 
 wireAttachedControl(popDur,'clickMainButton',{buttonId:'insertDurations'});
+wireAttachedControl(document.getElementById('popLineDur'),'clickMainButton',{buttonId:'computeLineDurations'});
 wireAttachedControl(popFollow,'clickMainButton',{buttonId:'followLineToggle'});
 wireAttachedControl(popDelete,'clickMainButton',{buttonId:'deleteActiveLine'});
 wireAttachedControl(popAddBelow,'clickMainButton',{buttonId:'addBelow'});
@@ -21145,7 +21279,7 @@ document.addEventListener('keydown',event=>{
           XFiles.autosave();
         }
         else if(data.command==='clickMainButton' && typeof data.buttonId==='string'){
-          const allowedPopoutButtons={addCommentRow:1,insertDurations:1,followLineToggle:1,deleteActiveLine:1,addBelow:1,addAbove:1,merge:1,startBtn:1,endBtn:1,captureFrameBtn:1,exportVideoClip:1,primaryVideoVisibleToggle:1,secondaryVideoVisibleToggle:1,waveAmpDown:1,waveAmpUp:1};
+          const allowedPopoutButtons={addCommentRow:1,insertDurations:1,computeLineDurations:1,followLineToggle:1,deleteActiveLine:1,addBelow:1,addAbove:1,merge:1,startBtn:1,endBtn:1,captureFrameBtn:1,exportVideoClip:1,primaryVideoVisibleToggle:1,secondaryVideoVisibleToggle:1,waveAmpDown:1,waveAmpUp:1};
           if(allowedPopoutButtons[data.buttonId]){
             const button=document.getElementById(data.buttonId);
             if(button && typeof button.click==='function') button.click();
@@ -23741,7 +23875,15 @@ const XDiagnostics = {
         this.assert(!!XTranscript.planPauseDurationRows(fixture,new Set(['dur-a','dur-d'])).error,'Dur rejects noncontiguous gap selection');
         this.assert(!!XTranscript.planPauseDurationRows(fixture,new Set(['dur-b','dur-d'])).error,'Dur rejects malformed gap boundaries');
       }
-      this.add('PASS','Stress tests completed'   ,'Temporary project state will be restored now.');
+      {
+        const pal=[{id:'a',label:'A'},{id:'b',label:'A'},{id:'c',label:'B'}];
+        const inv=XCodeManager.inventory([{talkAction:'A; A; old'},{talkAction:'old'}],pal);
+        this.assert(inv.find(i=>i.label==='A').count===1&&inv.find(i=>i.label==='A').definitions===2&&inv.find(i=>i.label==='old').count===2&&!inv.find(i=>i.label==='old').recognized,'Manage Codes inventory counts distinct rows and duplicate definitions');
+        this.assert(XCodeManager.exportValue('old; A',false,pal)==='A'&&XCodeManager.exportValue('old; A',true,pal)==='old; A','Code export respects active palette and explicit opt-in');
+        this.assert(XCodeManager.rewrite('A; B; old',new Map([['A',{action:'replace',target:'B'}],['old',{action:'remove'}]]))==='B','Bulk replacement deduplicates and removal preserves unrelated labels');
+        this.assert(!XCodeDefaults.resolveProjectItems(XCodeDefaults.legacyBuiltIns[0]).migrated&&!XCodeDefaults.resolveProjectItems([]).migrated&&XCodeDefaults.resolveProjectItems(null).migrated,'Saved legacy and empty palettes are retained; missing uses defaults');
+      }
+      this.add('PASS','Stress tests completed'    ,'Temporary project state will be restored now.');
     }catch(err){
       this.add('FAIL','Stress test runner error',err && err.message ? err.message : String(err));
       console.error(err);
@@ -23938,12 +24080,13 @@ const XDiagnostics = {
       const deleteRowsSource=String(XTranscript.deleteRows||'');
       this.add(deleteSource.includes('selected.size>1') && deleteRowsSource.includes("XUndo.push(count>1 ? 'Delete '+count+' lines'") ? 'PASS' : 'FAIL', 'Multiple selected rows delete as one Undoable operation', 'Shift-selected rows are removed together; one Undo snapshot restores the full block and its row metadata.');
     }
+    this.add(!!document.getElementById('manageCodesBtn')&&!!document.getElementById('exportUnrecognizedCodes')?'PASS':'FAIL','Manage Codes and transcript export controls are available');
     this.add(this.functionExists(XTranscript.computeLineDurations), 'Compute transcript-line durations function is available',
       'Dur overwrites each row duration from End minus Start, using millisecond-precision stored times while displaying rounded tenths.');
     this.add(this.functionExists(XTranscript.updateCurrentSpokenRow), 'Current-line highlighting function is available',
       XState.followLineHighlight ? 'Follow highlighting is currently on.' : 'Follow highlighting is currently off.');
 
-    this.add((typeof XTranscript.insertDurationsBetweenSelected==='function' && typeof XTranscript.planPauseDurationRows==='function' && !document.getElementById('computeLineDurations'))?'PASS':'FAIL', 'Unified Dur control is available',
+    this.add((typeof XTranscript.insertDurationsBetweenSelected==='function' && typeof XTranscript.planPauseDurationRows==='function' && !!document.getElementById('computeLineDurations'))?'PASS':'FAIL', 'Dur and LineDur controls are available',
       'Dur refreshes line durations and, for contiguous multi-row selections, creates separate pause rows containing gap tokens like (0.4) and transition speaker labels like SP1-SP2.');
     this.add(this.functionExists(XTranscript.addLine), 'Add line function is available');
     this.add(this.functionExists(XTranscript.addRelative), 'Add above/below function is available');
@@ -24313,6 +24456,7 @@ const XShortcuts = {
     document.addEventListener('keydown', handleRowTimeShortcutCapture, true);
     // Capture at the window before row/editor handlers can consume Save As.
     window.addEventListener('keydown',e=>{
+      if(XCodeManager.dialog?.open)return;
       if((e.metaKey||e.ctrlKey)&&e.shiftKey&&!e.altKey&&(String(e.key||'').toLowerCase()==='s'||e.code==='KeyS')){
         consumeShortcut(e);
         if(!e.repeat) XFiles.saveProject();
@@ -24633,6 +24777,7 @@ const XApp = {
       if(XDom.deleteActiveLine) XDom.deleteActiveLine.onclick=()=>{XTranscript.deleteActiveRow();XTranscriptPopout.syncSoon();};
       XDom.addBelow.onclick=()=>{XTranscript.addRelative('below');XTranscriptPopout.syncSoon();};
       XDom.merge.onclick=()=>{XTranscript.mergeSelected();XTranscriptPopout.syncSoon();};
+      document.getElementById('computeLineDurations').onclick=()=>XTranscript.refreshLineDurations();
       if(XDom.insertDurations) XDom.insertDurations.onclick=()=>{XTranscript.insertDurationsBetweenSelected();XTranscriptPopout.syncSoon();};
       if(XDom.addCommentRow) XDom.addCommentRow.onclick=()=>{XTranscript.addCommentRowBelowSelection();XTranscriptPopout.syncSoon();};
       if(XDom.generateCommentRows1) XDom.generateCommentRows1.onclick=()=>{XTranscript.generateCommentRows(1);XTranscriptPopout.syncSoon();};
@@ -30220,7 +30365,7 @@ function XEnsureVClipDrawingOverlay135(spec){
    Keeps visible build surfaces synchronized with XBuild at startup.
 ========================= */
 (function(){
-  const EXPECTED_VERSION='0.6.235';
+  const EXPECTED_VERSION='0.6.236';
   const EXPECTED_LABEL='Standalone Web';
   function syncBuildLabels(){
     try{
